@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arduino Lab</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="designer.css"></head>
+<body>
+<header><div class="brand"><span class="mark">∞</span><div><strong>Arduino Lab</strong><small>Tarayıcı simülatörü</small></div></div><span class="badge"><i></i> Yerel çalışma alanı</span></header>
+<main>
+<div class="intro"><div><div class="eyebrow">ÇALIŞMA ALANI</div><h1>Kod ve devre</h1><p>İki motorlu araç örneğini izle, kodu ve devreyi düzenle.</p></div></div>
+<section class="panel vehiclepanel" id="vehiclePanel">
+<div class="panelhead"><div><span class="symbol">▣</span> Araç parkuru</div><span class="status" id="vehicleStatus">Araç bekleniyor</span></div>
+<div class="setupbar"><label for="setupSelect"><strong>Hazır setuplar</strong></label><select id="setupSelect">
+<optgroup label="Genel araçlar"><option value="square">Kare parkur</option><option value="distance">Duvar algılayınca dönen</option><option value="bumper">Duvara çarpınca dönen</option></optgroup>
+<optgroup label="Çizgi izleyen robot"><option value="line">3 sensörlü çizgi izleyen</option></optgroup>
+<optgroup label="Sumo robot"><option value="sumo">Kenar algılayan sumo</option></optgroup>
+</select><button id="loadSetup" class="primary">Yükle ve çalıştır</button><small>Kod, devre ve uygun zemin yüklenir.</small></div>
+<div class="tracktools"><button id="trackDrive" class="toolactive">↗ Sürüş</button><button id="trackWall">╱ Duvar çiz</button><button id="trackErase">◇ Silgi</button><button id="trackUndo">↶ Geri al</button><button id="trackClear">Duvarları temizle</button><span id="trackHint">Duvar çizmek için aracı seç.</span></div>
+<div class="terrainbar"><label>Zemin <select id="terrainType"><option value="floor">Açık zemin</option><option value="line">Siyah çizgi</option><option value="ring">Sumo iç alanı</option><option value="border">Beyaz sınır</option><option value="outside">Dış alan</option></select></label>
+<button id="terrainPaint">▧ Zemin boya</button><label>Fırça <input id="brushSize" type="range" min="8" max="40" step="4" value="12"></label>
+<button id="lineTerrain">Çizgi parkuru</button><button id="sumoTerrain">Sumo ringi</button><button id="moveOpponent">Rakibi taşı</button><button id="newTerrain">+ Zemin türü</button></div>
+<div id="terrainForm" class="terrainform" hidden><label>Ad <input id="terrainName" maxlength="24" value="Özel zemin"></label><label>Renk <input id="terrainColor" type="color" value="#729baf"></label><label>Sensör davranışı <select id="terrainBehavior"><option value="floor">Açık</option><option value="line">Siyah çizgi</option><option value="border">Beyaz sınır</option><option value="outside">Dış alan</option></select></label><button id="addTerrain">Ekle</button><button id="cancelTerrain">Kapat</button></div>
+<div class="vehicleview"><svg id="vehicleSvg" viewBox="0 0 640 340" role="img" aria-label="Aracın üstten görünümü ve hareket izi">
+<defs><pattern id="trackGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#253b46" stroke-width="1"/></pattern></defs>
+<rect width="640" height="340" rx="12" fill="#101e28"/><rect x="12" y="12" width="616" height="316" rx="10" fill="#cbd6d8" stroke="#48616d" stroke-width="2"/><rect x="12" y="12" width="616" height="316" rx="10" fill="url(#trackGrid)" opacity=".28"/>
+<g id="terrainLayer" pointer-events="none"></g><g id="trackWalls"></g><g id="trackPreview" pointer-events="none"></g>
+<g id="opponentIcon" style="display:none" pointer-events="none"><circle r="19" fill="#b35c42" stroke="#f0aa83" stroke-width="2"/><path d="M-8 -7L10 0 -8 7Z" fill="#fff0db"/></g>
+<path id="vehicleTrail" d="" fill="none" stroke="#4ac9bd" stroke-width="2.5" stroke-linejoin="round" opacity=".8" pointer-events="none"/>
+<g id="vehicleIcon" transform="translate(230 75)"><rect x="-18" y="-15" width="36" height="30" rx="5" fill="#16878d" stroke="#76d9d4" stroke-width="1.5"/><rect x="-12" y="-20" width="24" height="6" rx="2" fill="#768b98"/><rect x="-12" y="14" width="24" height="6" rx="2" fill="#768b98"/><path d="M4 -7L14 0 4 7Z" fill="#e4f5ec"/><rect x="-13" y="-6" width="11" height="12" rx="2" fill="#254653"/><g id="vehicleSensors"></g></g>
+</svg></div>
+<div class="vehiclecontrols"><button id="vehicleRun" class="primary">▶ Aracı çalıştır</button><button id="vehicleStop">■ Durdur</button><button id="vehicleResume" disabled>▷ Devam et</button><button id="vehicleReset">↻ Konumu sıfırla</button><span id="vehicleInfo">Araç örneğini yükleyerek başla.</span></div>
+<p class="wiringnote">İki motorun PWM ve yön sinyalleri aracın hareketini belirler. Parkur, basitleştirilmiş bir diferansiyel sürüş modelidir.</p>
+</section><div class="workspace">
+<section class="panel editor"><div class="panelhead"><div><span class="symbol">⌘</span> Kod editörü</div><select id="example" aria-label="Örnek seç"><option value="blink">Blink</option><option value="button">Buton</option><option value="fade">Analog giriş</option></select></div>
+<div class="filebar">▤ &nbsp; sketch.ino</div>
+<div class="codebox"><div id="lines" aria-hidden="true"></div><textarea id="code" spellcheck="false" aria-label="Arduino kodu"></textarea></div>
+<div class="toolbar"><button id="run" class="primary">▶ &nbsp; Çalıştır</button><button id="stop" disabled>■ &nbsp; Durdur</button><button id="resume" disabled>▷ Devam et</button><button id="reset">↻ &nbsp; Sıfırla</button><button id="openFile">Aç</button><button id="saveFile">Kaydet</button><input id="fileInput" type="file" accept=".ino,.cpp,.txt" hidden></div>
+</section>
+<section class="panel assistantpanel" id="assistantPanel">
+<div class="panelhead"><div><span class="symbol">✦</span> Robot kod asistanı</div><span class="status" id="assistantStatus">Yerel yardımcı</span></div>
+<div class="assistantbody">
+<div class="assistanttools"><label>Mod <select id="assistantMode"><option value="local">Yerel öneriler</option><option value="ai" disabled>OpenAI</option></select></label>
+<button id="askExplain">Kodu açıkla</button><button id="askImprove">İyileştirme öner</button><button id="askFix">Hata bul</button><button id="undoSuggestion" disabled>Son uygulamayı geri al</button></div>
+<div id="assistantLog" class="assistantlog" aria-live="polite">Robot kodunla ilgili bir soru sor veya bir öneri seç.</div>
+<form id="assistantForm" class="assistantform"><input id="assistantQuestion" maxlength="2000" placeholder="Örn. çizgi takibini yavaşlat, kp değerini 45 yap" aria-label="Asistana soru"><button id="askSend" class="primary" type="submit">Sor</button></form>
+<div id="assistantPreview" class="assistantpreview" hidden><strong>Önerilen kod</strong><pre id="assistantCode"></pre><div><button id="applySuggestion" class="primary">Koda uygula</button></div></div>
+<small id="assistantNote">Yerel öneriler çevrimdışı çalışır. OpenAI modu için uygulamayı yerel sunucuyla başlatmak gerekir.</small>
+</div></section>
+<section class="panel circuit"><div class="panelhead"><div><span class="symbol">◇</span> Devre görünümü</div><span id="status" class="status">Hazır</span></div>
+<div class="boardarea">
+<svg viewBox="0 0 440 265" role="img" aria-label="Arduino Uno temsili devre kartı">
+<defs><pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#304b56"/></pattern><filter id="glow"><feGaussianBlur stdDeviation="5"/></filter></defs>
+<rect width="440" height="265" fill="url(#grid)"/>
+<rect x="52" y="30" width="326" height="197" rx="12" fill="#087b83" stroke="#39a7ac" stroke-width="2"/>
+<g fill="#182d36" stroke="#9fbdc2" stroke-width="2"><circle cx="65" cy="43" r="5"/><circle cx="363" cy="43" r="5"/><circle cx="65" cy="213" r="5"/><circle cx="363" cy="213" r="5"/></g>
+<rect x="33" y="65" width="49" height="44" rx="4" fill="#a9b6bd" stroke="#62757e" stroke-width="2"/>
+<rect x="41" y="73" width="12" height="28" fill="#667780"/>
+<rect x="43" y="171" width="42" height="31" rx="4" fill="#25323a"/>
+<g id="headers"></g>
+<rect x="155" y="130" width="143" height="37" rx="4" fill="#17242b" stroke="#52636b"/>
+<g id="chipPins"></g>
+<text x="226" y="152" text-anchor="middle" fill="#acbdc5" font-size="10" font-family="monospace">ATmega328P</text>
+<text x="103" y="111" fill="#d8ffff" font-size="24" font-weight="bold">UNO</text>
+<text x="104" y="124" fill="#b6edef" font-size="9">ARDUINO</text>
+<circle cx="333" cy="105" r="11" fill="#314e53"/><circle id="boardLed" cx="333" cy="105" r="7" fill="#4f696a"/>
+<text x="333" y="124" fill="#dbffff" font-size="10" text-anchor="middle">L / D13</text>
+<circle cx="112" cy="149" r="7" fill="#f4cf61"/>
+<text x="105" y="164" font-size="8" fill="#d5ffff">ON</text>
+<rect x="311" y="144" width="27" height="20" rx="3" fill="#b4bfc1"/>
+<text x="220" y="18" fill="#8298a5" font-size="11" text-anchor="middle">Arduino Uno · Temsili kart</text>
+</svg>
+</div>
+<div class="controls"><label class="switchrow"><span>Buton <small>D2 · INPUT_PULLUP</small></span><input type="checkbox" id="button"></label>
+<label class="sliderrow"><span>Analog giriş <small>A0 · <b id="analogValue">512</b> / 1023</small></span><input id="analog" type="range" min="0" max="1023" value="512"></label></div>
+<div class="pinhead">DİJİTAL PİNLER <span>Yeşil = HIGH</span></div><div id="pins" class="pins"></div>
+</section>
+</div>
+<section class="panel designer">
+<div class="panelhead"><div><span class="symbol">▦</span> Devre tasarım alanı</div><span class="status" id="designCount"></span></div>
+<div class="designlayout">
+<aside class="palette"><h2>Bileşenler</h2><p>Seçip alana bırak.</p><div id="paletteItems"></div></aside>
+<div class="designmain">
+<div class="designbar"><button id="selectTool" class="toolactive">↖ Seç</button><button id="wireTool">⌁ Kablo</button><button id="deletePart">Sil</button><button id="resetDesign">LED örneği</button><button id="motorExample">Motor örneği</button><button id="vehicleExample">Araç örneği</button><button id="saveDesign">Devreyi kaydet</button><button id="loadDesign">Devre aç</button><input id="designFile" type="file" accept=".json,application/json" hidden></div>
+<div class="zoombar"><button id="zoomOut" aria-label="Uzaklaş">−</button><span id="zoomLevel">100%</span><button id="zoomIn" aria-label="Yakınlaş">+</button><button id="zoomFit">Görünümü sıfırla</button></div><div class="designcanvas"><svg id="designSvg" viewBox="0 0 1000 500" tabindex="0" aria-label="Düzenlenebilir devre alanı"></svg></div>
+<div id="inspector" class="inspector"></div>
+<p id="designHint" class="designhint">Boş alanda fareyi basılı tutup sürükleyerek parçaları seç. Tekerlekle yakınlaş veya uzaklaş. Orta tuşla görünümü kaydır.</p>
+</div></div></section><details class="reference"><summary>Sabit bağlantı örneği</summary><section class="panel parts"><div class="panelhead"><div><span class="symbol">▦</span> Breadboard ve bileşenler</div><span class="badge">Sabit bağlantılar</span></div><div class="partsview"><svg id="breadboard" viewBox="0 0 900 310" role="img" aria-label="Potansiyometre ve LED bağlantılarını gösteren breadboard"></svg></div><div class="partcontrols"><label class="sliderrow"><span>Potansiyometre <small>A0 · <b id="potValue">512</b> / 1023</small></span><input id="pot" type="range" min="0" max="1023" value="512"></label><label>LED pini <select id="ledPin" aria-label="Harici LED pini"></select></label><span id="ledState" class="status">LED sönük</span></div><p class="wiringnote">Potansiyometre uçları 5V, A0 ve GND. LED, seçilen pine 220 Ω direnç üzerinden bağlanır.</p></section></details><section class="panel serial"><div class="panelhead"><div><span class="symbol">›_</span> Seri monitör</div><button id="clear">Temizle</button></div><pre id="output" aria-live="polite">Simülasyon çıktısı burada görünecek.</pre></section>
+<footer>Temel Arduino komutları desteklenir. Gerçek donanım ve tam C++ derleyicisi içermez.</footer>
+</main><script src="simulator.js"></script><script src="app.js"></script><script src="components.js"></script><script src="setups.js"></script><script src="designer.js"></script><script src="vehicle.js"></script><script src="assistant.js"></script>
+</body></html>
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,139 @@
+"use strict";
+(() => {
+  const drive=(left,right)=>{
+    const side=(speed,ena,a,b)=>`  digitalWrite(${a}, ${speed>=0?"HIGH":"LOW"});
+  digitalWrite(${b}, ${speed<0?"HIGH":"LOW"});
+  analogWrite(${ena}, ${Math.abs(speed)});`;
+    return side(left,5,7,8)+"\n"+side(right,6,9,10);
+  };
+  const setup=`void setup() {
+  pinMode(5, OUTPUT);
+  pinMode(6, OUTPUT);
+  pinMode(7, OUTPUT);
+  pinMode(8, OUTPUT);
+  pinMode(9, OUTPUT);
+  pinMode(10, OUTPUT);
+}`;
+  const ultrasonic=`  digitalWrite(11, LOW);
+  delayMicroseconds(2);
+  digitalWrite(11, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(11, LOW);
+  long duration = pulseIn(12, HIGH, 25000);
+  int cm = duration / 58;`;
+  const turn=`  if (millis() < turnUntil) {
+${drive(170,-170)}
+  } else {
+${drive(170,170)}
+  }`;
+  const signedDrive=`  if (left >= 0) {
+    digitalWrite(7, HIGH);
+    digitalWrite(8, LOW);
+    analogWrite(5, left);
+  } else {
+    digitalWrite(7, LOW);
+    digitalWrite(8, HIGH);
+    analogWrite(5, 0 - left);
+  }
+  if (right >= 0) {
+    digitalWrite(9, HIGH);
+    digitalWrite(10, LOW);
+    analogWrite(6, right);
+  } else {
+    digitalWrite(9, LOW);
+    digitalWrite(10, HIGH);
+    analogWrite(6, 0 - right);
+  }`;
+  window.setupSketch=profile=>{
+    if(profile==="distance")return `// HC-SR04 ile duvar algılama
+long turnUntil = 0;
+ ${setup.replace("\n}", "\n  pinMode(11, OUTPUT);\n  pinMode(12, INPUT);\n}")}
+
+void loop() {
+${ultrasonic}
+  if (cm > 0 && cm < 32 && millis() >= turnUntil) {
+    turnUntil = millis() + 550;
+  }
+${turn}
+  delay(30);
+}`;
+    if(profile==="bumper")return `// Temas sensörüyle duvara çarpınca dön
+long turnUntil = 0;
+${setup.replace("\n}", "\n  pinMode(2, INPUT_PULLUP);\n}")}
+
+void loop() {
+  if (digitalRead(2) == LOW && millis() >= turnUntil) {
+    turnUntil = millis() + 700;
+  }
+${turn}
+  delay(20);
+}`;
+    if(profile==="line")return `// Üç sensörlü çizgi takibi · PD kontrolü
+int previousError = 0;
+int searchDirection = 1;
+int baseSpeed = 145;
+int kp = 55;
+int kd = 28;
+int searchSpeed = 85;
+${setup.replace("\n}", "\n  pinMode(2, INPUT);\n  pinMode(3, INPUT);\n  pinMode(4, INPUT);\n}")}
+
+void loop() {
+  int l = digitalRead(2);
+  int c = digitalRead(3);
+  int r = digitalRead(4);
+  int left = 0;
+  int right = 0;
+  if (l == HIGH && c == HIGH && r == HIGH) {
+    left = searchSpeed * searchDirection;
+    right = 0 - left;
+  } else {
+    int error = (r == LOW) - (l == LOW);
+    int correction = kp * error + kd * (error - previousError);
+    left = constrain(baseSpeed + correction, 55, 220);
+    right = constrain(baseSpeed - correction, 55, 220);
+    if (error > 0) searchDirection = 1;
+    if (error < 0) searchDirection = -1;
+    previousError = error;
+  }
+${signedDrive}
+  delay(15);
+}`;
+    if(profile==="sumo")return `// Sınırdan geri çekil, dön ve rakibe yönel
+long escapeUntil = 0;
+long turnUntil = 0;
+int attackSpeed = 185;
+int scanSpeed = 115;
+int reverseSpeed = 180;
+int turnSpeed = 160;
+int escapeMs = 550;
+int turnMs = 600;
+${setup.replace("\n}", "\n  pinMode(2, INPUT);\n  pinMode(4, INPUT);\n  pinMode(11, OUTPUT);\n  pinMode(12, INPUT);\n}")}
+
+void loop() {
+  if (millis() >= turnUntil && (digitalRead(2) == HIGH || digitalRead(4) == HIGH)) {
+    escapeUntil = millis() + escapeMs;
+    turnUntil = escapeUntil + turnMs;
+  }
+${ultrasonic}
+  int left = 0;
+  int right = 0;
+  if (millis() < escapeUntil) {
+    left = -reverseSpeed;
+    right = -reverseSpeed;
+  } else if (millis() < turnUntil) {
+    left = turnSpeed;
+    right = -turnSpeed;
+  } else if (cm > 0 && cm < 180) {
+    left = attackSpeed;
+    right = attackSpeed;
+  } else {
+    left = scanSpeed;
+    right = -scanSpeed;
+  }
+${signedDrive}
+  delay(20);
+}`;
+    return null;
+  };
+})();
+
