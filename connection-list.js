@@ -41,7 +41,7 @@ function buildConnectionRows(parts, wires, terminals, kinds) {
     if (!part || !terminals(part).some(t => t[0] === pin)) continue;
     const r = root(k);
     if (!groups.has(r)) groups.set(r, []);
-    groups.get(r).push({id: part.id, label: kinds[part.kind][0] + " #" + id + " · " + pin.toUpperCase()});
+    groups.get(r).push({id: part.id, kind:part.kind, label: kinds[part.kind][0] + " #" + id + " · " + pin.toUpperCase()});
   }
   return [...groups.values()].filter(g => g.length > 1)
     .map(g => g.sort((a, b) => a.id - b.id || a.label.localeCompare(b.label)));

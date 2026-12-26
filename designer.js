@@ -260,7 +260,7 @@ void loop() {
     renderConnectionList();
     updateLights(typeof levels!=="undefined"?levels:[]);
   }
-  let connectionSignature="", connectionRows=[];
+  let connectionSignature="", connectionRenderKey="", connectionRows=[];
   function renderConnectionList(){
     const list=$("connectionList"), search=$("connectionSearch");
     const query=String(search.value||"").trim().toLocaleLowerCase("tr");
@@ -270,11 +270,18 @@ void loop() {
       connectionRows=buildConnectionRows(parts,wires,terminals,kinds);
     }
     $("connectionCount").textContent=connectionRows.length+" grup";
+    const renderKey=signature+"|"+query;
+    if(renderKey===connectionRenderKey)return;
+    connectionRenderKey=renderKey;
     const rows=connectionRows.map((g,i)=>({g,i})).filter(({g})=>!query||g.some(t=>t.label.toLocaleLowerCase("tr").includes(query)));
-    list.innerHTML=rows.length?rows.map(({g,i})=>
-      '<div class="connectionrow"><span class="connectionnumber">Grup '+(i+1)+'</span><div class="connectionpins">'+
-      g.map(t=>'<button type="button" data-connection-part="'+t.id+'" title="Bileşeni çizimde seç">'+esc(t.label)+'</button>').join("")+
-      '</div></div>').join(""):'<p class="connectionempty">'+(query?"Aramayla eşleşen bağlantı yok.":"Henüz bağlantı yok. Kablo aracıyla uçları bağla.")+'</p>';
+    const pinButton=t=>'<button type="button" data-connection-part="'+t.id+'" title="Bileşeni çizimde seç">'+esc(t.label)+'</button>';
+    list.innerHTML=rows.length?'<div class="connectionlabels"><span>Pin</span><span></span><span>Bağlı uçlar</span></div>'+
+      rows.map(({g})=>{
+        const source=g.find(t=>t.kind==="uno"||t.kind==="nano")||g[0];
+        return '<div class="connectionrow"><div class="connectionsource">'+pinButton(source)+
+          '</div><span class="connectionarrow" aria-hidden="true">→</span><div class="connectionpins">'+
+          g.filter(t=>t!==source).map(pinButton).join("")+'</div></div>';
+      }).join(""):'<p class="connectionempty">'+(query?"Aramayla eşleşen bağlantı yok.":"Henüz bağlantı yok. Kablo aracıyla uçları bağla.")+'</p>';
   }
   $("connectionSearch").oninput=renderConnectionList;
   $("connectionList").onclick=e=>{
