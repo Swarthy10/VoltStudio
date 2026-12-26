@@ -313,7 +313,7 @@ void loop() {
       setSelection([Number(button.dataset.connectionPart)]);tool="select";pending=null;
     }
     draw();inspect();
-    flashTimer=setTimeout(()=>{flashWires.clear();flashPins.clear();flashTimer=null;draw();},1800);
+    flashTimer=setTimeout(()=>{flashWires.clear();flashPins.clear();flashTimer=null;draw();},2200);
     svg.scrollIntoView?.({block:"nearest",behavior:"smooth"});
   };
   function inspect(){
