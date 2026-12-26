@@ -86,6 +86,12 @@
   window.applyTrackPreset=profile=>{
     walls=[];terrain=new Map();opponentStart=null;opponent=null;history=[];contact=false;
     if(profile==="distance"||profile==="bumper")walls=[{x1:410,y1:25,x2:410,y2:315}];
+    if(profile==="maze"){
+      const line=(x1,y1,x2,y2)=>({x1,y1,x2,y2});
+      walls=[line(50,35,590,35),line(590,35,590,305),line(590,305,50,305),line(50,305,50,35),
+        line(140,35,140,215),line(230,125,230,305),line(320,35,320,215),line(410,125,410,305),line(500,35,500,215)];
+      for(let cy=29;cy<37;cy++)for(let cx=65;cx<73;cx++)terrain.set(cy*cols+cx,"line");
+    }
     if(profile==="line"||profile==="sumo"){
       for(let cy=2;cy<rows-2;cy++)for(let cx=2;cx<cols-2;cx++){
         const x=cx*cell+4,y=cy*cell+4,i=cy*cols+cx;
@@ -110,10 +116,13 @@
     const p=localPoint(24,[-12,0,12][i]||0),type=terrainAt(p.x,p.y);
     return type==="line"||type==="ring"?0:1;
   };
-  window.trackDistance=()=>{
+  window.trackDistance=(direction="front")=>{
     for(let d=0;d<=200;d+=2){
-      const p=localPoint(22+d);
-      if(p.x<12||p.x>628||p.y<12||p.y>328||walls.some(w=>distance(p,w)<5)||(opponent&&Math.hypot(p.x-opponent.x,p.y-opponent.y)<20))return Math.max(2,d);
+      const angles=[0];
+      for(const a of angles){
+        const p=direction==="left"?localPoint(0,-22-d):direction==="right"?localPoint(0,22+d):localPoint(22+d*Math.cos(a),d*Math.sin(a));
+        if(p.x<12||p.x>628||p.y<12||p.y>328||walls.some(w=>distance(p,w)<5)||(opponent&&Math.hypot(p.x-opponent.x,p.y-opponent.y)<20))return Math.max(2,d);
+      }
     }
     return 200;
   };
@@ -137,7 +146,7 @@
       for(let i=1;i<=steps;i++){
         const p={x:from.x+(to.x-from.x)*i/steps,y:from.y+(to.y-from.y)*i/steps};
         const d=distance(p,w);
-        if(d<25&&d<=previous+0.001)return false;
+        if(d<(window.vehicleDrive?.profile==="maze"?19:25)&&d<=previous+0.001)return false;
         previous=d;
       }
     }
@@ -220,13 +229,14 @@
     if(profile==="line"||profile==="sumo")for(let i=0;i<3;i++){
       marks+=`<circle cx="18" cy="${[-10,0,10][i]}" r="3.2" fill="${window.trackReflect(i)?"#f4e1a0":"#14232c"}" stroke="#e0e8eb" stroke-width="1"/>`;
     }
-    if(profile==="distance"||profile==="sumo")marks+='<circle cx="15" cy="-5" r="2.8" fill="#b8cdd6"/><circle cx="15" cy="5" r="2.8" fill="#b8cdd6"/>';
+    if(profile==="distance"||profile==="sumo"||profile==="maze")marks+='<circle cx="15" cy="-5" r="2.8" fill="#b8cdd6"/><circle cx="15" cy="5" r="2.8" fill="#b8cdd6"/>';
+    if(profile==="maze")marks+='<rect x="-7" y="-19" width="14" height="4" rx="2" fill="#b8cdd6"/>';
     if(profile==="bumper")marks+='<rect x="18" y="-13" width="4" height="26" rx="2" fill="#e8ad59"/>';
     sensors.innerHTML=marks;
     path.setAttribute("d",trail.length?trail.map((p,i)=>`${i?"L":"M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" "):"");
   }
   window.resetVehicle=()=>{
-    pose=window.vehicleDrive?.profile==="sumo"?{x:250,y:170,angle:0}:{x:230,y:75,angle:0};
+    pose=window.vehicleDrive?.profile==="maze"?{x:95,y:80,angle:0}:window.vehicleDrive?.profile==="sumo"?{x:250,y:170,angle:0}:{x:230,y:75,angle:0};
     last=null;contact=false;window.trackContact=false;opponent=opponentStart?{...opponentStart}:null;paintOpponent();trail=[{x:pose.x,y:pose.y}];
     status(window.vehicleDrive?"Hazır":"Araç bekleniyor");
     info.textContent=window.vehicleDrive?"Konum başlangıçta.":"Araç örneğini yükleyerek başla.";
@@ -255,8 +265,10 @@
     pose.x=x;pose.y=y;pose.angle=(pose.angle+omega*dt)%(2*Math.PI);
     const prev=trail[trail.length-1];
     if(!prev||Math.hypot(x-prev.x,y-prev.y)>1.5){trail.push({x,y});if(trail.length>1600)trail.shift();}
-    status(hit?"Duvara çarptı":edge?"Parkur sınırı":Math.abs(left)+Math.abs(right)>0?"Hareket ediyor":"Motorlar durdu",!blocked&&(Math.abs(left)+Math.abs(right)>0));
+    const goalReached=drive.profile==="maze"&&left===0&&right===0&&window.trackReflect(1)===0;
+    status(goalReached?"Hedefe ulaştı":hit?"Duvara çarptı":edge?"Parkur sınırı":Math.abs(left)+Math.abs(right)>0?"Hareket ediyor":"Motorlar durdu",!blocked&&(Math.abs(left)+Math.abs(right)>0));
     const sensor=drive.profile==="line"?` · Sensör ${[0,1,2].map(i=>window.trackReflect(i)).join("")}`:
+      drive.profile==="maze"?` · Ön ${window.trackDistance()} cm · Sol ${window.trackDistance("left")} cm`:
       drive.profile==="sumo"||drive.profile==="distance"?` · Mesafe ${window.trackDistance()} cm`:
       drive.profile==="bumper"?` · Temas ${contact?"var":"yok"}`:"";
     info.textContent=`Sol PWM ${Math.round(drive.left*255)} · Sağ PWM ${Math.round(drive.right*255)}${sensor}`;

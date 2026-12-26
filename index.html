@@ -18,7 +18,8 @@
 <optgroup label="Genel araçlar"><option value="square">Kare parkur</option><option value="distance">Duvar algılayınca dönen</option><option value="bumper">Duvara çarpınca dönen</option></optgroup>
 <optgroup label="Çizgi izleyen robot"><option value="line">3 sensörlü çizgi izleyen</option></optgroup>
 <optgroup label="Sumo robot"><option value="sumo">Kenar algılayan sumo</option></optgroup>
-</select><button id="loadSetup" class="primary">Yükle ve çalıştır</button><small>Kod, devre ve uygun zemin yüklenir.</small></div>
+<optgroup label="Labirent robot"><option value="maze">Sol duvarı takip eden labirent robotu</option></optgroup>
+</select><button id="loadSetup" class="primary">Yükle ve çalıştır</button><small>Kod, devre ve uygun zemin yüklenir. Labirentte siyah şerit hedeftir.</small></div>
 <div class="tracktools"><button id="trackDrive" class="toolactive">↗ Sürüş</button><button id="trackWall">╱ Duvar çiz</button><button id="trackErase">◇ Silgi</button><button id="trackUndo">↶ Geri al</button><button id="trackClear">Duvarları temizle</button><span id="trackHint">Duvar çizmek için aracı seç.</span></div>
 <div class="terrainbar"><label>Zemin <select id="terrainType"><option value="floor">Açık zemin</option><option value="line">Siyah çizgi</option><option value="ring">Sumo iç alanı</option><option value="border">Beyaz sınır</option><option value="outside">Dış alan</option></select></label>
 <button id="terrainPaint">▧ Zemin boya</button><label>Fırça <input id="brushSize" type="range" min="8" max="40" step="4" value="12"></label>
@@ -96,7 +97,7 @@
 </details>
 </div></div></section><details class="reference"><summary>Sabit bağlantı örneği</summary><section class="panel parts"><div class="panelhead"><div><span class="symbol">▦</span> Breadboard ve bileşenler</div><span class="badge">Sabit bağlantılar</span></div><div class="partsview"><svg id="breadboard" viewBox="0 0 900 310" role="img" aria-label="Potansiyometre ve LED bağlantılarını gösteren breadboard"></svg></div><div class="partcontrols"><label class="sliderrow"><span>Potansiyometre <small>A0 · <b id="potValue">512</b> / 1023</small></span><input id="pot" type="range" min="0" max="1023" value="512"></label><label>LED pini <select id="ledPin" aria-label="Harici LED pini"></select></label><span id="ledState" class="status">LED sönük</span></div><p class="wiringnote">Potansiyometre uçları 5V, A0 ve GND. LED, seçilen pine 220 Ω direnç üzerinden bağlanır.</p></section></details><section class="panel serial"><div class="panelhead"><div><span class="symbol">›_</span> Seri monitör</div><button id="clear">Temizle</button></div><pre id="output" aria-live="polite">Simülasyon çıktısı burada görünecek.</pre></section>
 <footer>Temel Arduino komutları desteklenir. Gerçek donanım ve tam C++ derleyicisi içermez.</footer>
-</main><script src="simulator.js"></script><script src="app.js"></script><script src="components.js"></script><script src="setups.js"></script><script src="connection-list.js?v=3"></script><script src="designer.js?v=5"></script><script src="vehicle.js"></script><script src="assistant.js"></script>
+</main><script src="simulator.js"></script><script src="app.js"></script><script src="components.js"></script><script src="setups.js?v=2"></script><script src="connection-list.js?v=3"></script><script src="designer.js?v=6"></script><script src="vehicle.js?v=2"></script><script src="assistant.js"></script>
 <script src="theme.js?v=1"></script></body></html>
 
 

@@ -164,7 +164,7 @@ void loop() {
     draw();inspect();$("designHint").textContent="Motor örneği yüklendi. Çalıştır’a bas, görüş sensörünü seçip hedef durumunu değiştir.";
   }
   function seedVehicle(profile="square"){
-    if(!["square","distance","bumper","line","sumo"].includes(profile))profile="square";
+    if(!["square","distance","bumper","line","sumo","maze"].includes(profile))profile="square";
     parts=[];wires=[];next=1;setSelection([]);pending=null;tool="select";
     add("table",500,250);
     const u=add("nano",250,245),d=add("driver",460,235),b=add("battery",460,355);
@@ -180,9 +180,15 @@ void loop() {
       [pinKey(b,"plus"),pinKey(d,"VM")],[pinKey(b,"minus"),pinKey(d,"GND")],
       [pinKey(u,"GND"),pinKey(d,"GND")]
     ])wire(a,c);
-    if(profile==="distance"||profile==="sumo"){
+    if(profile==="distance"||profile==="sumo"||profile==="maze"){
       const s=add("ultrasonic",565,250);
       for(const [a,c] of [["5V","vcc"],["D11","trig"],["D12","echo"],["GND","gnd"]])wire(pinKey(u,a),pinKey(s,c));
+    }
+    if(profile==="maze"){
+      const s=add("ultrasonic",565,305,{direction:"left"});
+      for(const [a,c] of [["5V","vcc"],["D2","trig"],["D3","echo"],["GND","gnd"]])wire(pinKey(u,a),pinKey(s,c));
+      const goal=add("lineSensor",760,245);
+      for(const [a,c] of [["D4","l"],["D13","c"],["A0","r"],["5V","vcc"],["GND","gnd"]])wire(pinKey(u,a),pinKey(goal,c));
     }
     if(profile==="bumper"){
       const s=add("bumper",565,250);wire(pinKey(u,"D2"),pinKey(s,"a"));wire(pinKey(u,"GND"),pinKey(s,"b"));
@@ -331,6 +337,14 @@ void loop() {
       const b=document.createElement("button");b.textContent=p.pressed?"Hedef algılandı":"Hedef yok";inspector.append(b);
       b.onclick=()=>{p.pressed=!p.pressed;draw();inspect();};
     }
+    if(p.kind==="ultrasonic"){
+      const label=document.createElement("label"),select=document.createElement("select");
+      label.append("Sensör yönü ",select);
+      for(const [value,name] of [["front","Ön"],["left","Sol"],["right","Sağ"]]){
+        const o=document.createElement("option");o.value=value;o.textContent=name;select.append(o);
+      }
+      select.value=p.direction||"front";select.onchange=()=>{p.direction=select.value;};inspector.append(label);
+    }
     if(p.kind==="button"){
       const b=document.createElement("button");b.textContent=p.pressed?"Basılı · bırak":"Butona bas";inspector.append(b);
       b.onclick=()=>{p.pressed=!p.pressed;draw();inspect();};
@@ -452,8 +466,9 @@ void loop() {
   };
   window.designPulseIn=(pnum,timeout)=>{
     const net=connections();
-    if(parts.some(p=>p.kind==="ultrasonic"&&net.pin(pinKey(p,"echo"))==="D"+pnum)){
-      const pulse=Math.round((window.trackDistance?.()??200)*58);
+    const sensor=parts.find(p=>p.kind==="ultrasonic"&&net.pin(pinKey(p,"echo"))==="D"+pnum);
+    if(sensor){
+      const pulse=Math.round((window.trackDistance?.(sensor.direction||"front")??200)*58);
       return pulse<=timeout?pulse:0;
     }
   };
@@ -625,11 +640,11 @@ void loop() {
       const loaded=data.parts.map(p=>{
         if(!p||!Object.hasOwn(kinds,p.kind)||!Number.isSafeInteger(p.id)||p.id<1||p.id>1000000||ids.has(p.id)||!Number.isFinite(p.x)||!Number.isFinite(p.y))throw Error();
         ids.add(p.id);const [,w,h]=kinds[p.kind];
-        return {id:p.id,kind:p.kind,x:clamp(p.x,w/2,1000-w/2),y:clamp(p.y,h/2,485-h/2),value:clamp(Number.isFinite(p.value)?p.value:512,0,1023),pressed:p.pressed===true,motorId:Number.isSafeInteger(p.motorId)?p.motorId:null};
+        return {id:p.id,kind:p.kind,x:clamp(p.x,w/2,1000-w/2),y:clamp(p.y,h/2,485-h/2),value:clamp(Number.isFinite(p.value)?p.value:512,0,1023),pressed:p.pressed===true,direction:["front","left","right"].includes(p.direction)?p.direction:"front",motorId:Number.isSafeInteger(p.motorId)?p.motorId:null};
       });
       if(data.wires.some(w=>!w||typeof w.a!=="string"||typeof w.b!=="string"))throw Error();
       parts=loaded;wires=[];for(const w of data.wires)wire(w.a,w.b);
-      vehicle=data.vehicle&&get(data.vehicle.left)?.kind==="motor"&&get(data.vehicle.right)?.kind==="motor"?{left:data.vehicle.left,right:data.vehicle.right,profile:["square","distance","bumper","line","sumo"].includes(data.vehicle.profile)?data.vehicle.profile:"square"}:null;
+      vehicle=data.vehicle&&get(data.vehicle.left)?.kind==="motor"&&get(data.vehicle.right)?.kind==="motor"?{left:data.vehicle.left,right:data.vehicle.right,profile:["square","distance","bumper","line","sumo","maze"].includes(data.vehicle.profile)?data.vehicle.profile:"square"}:null;
       window.setTrackWalls?.(data.walls||[]);
       window.setTerrain?.(data.terrain||[],data.opponent,data.terrainTypes);
       next=Math.max(0,...ids)+1;setSelection([]);pending=null;tool="select";

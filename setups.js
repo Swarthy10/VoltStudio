@@ -45,6 +45,66 @@ ${drive(170,170)}
     analogWrite(6, 0 - right);
   }`;
   window.setupSketch=profile=>{
+    if(profile==="maze")return `// Labirent robotu · sol duvarı takip et
+// Ön HC-SR04: D11/D12, sol HC-SR04: D2/D3
+// Siyah hedef şeridi: orta çizgi sensörü D13
+long until = 0;
+int phase = 0;
+int finished = 0;
+${setup.replace("\n}", "\n  pinMode(11, OUTPUT);\n  pinMode(12, INPUT);\n  pinMode(2, OUTPUT);\n  pinMode(3, INPUT);\n  pinMode(13, INPUT);\n}")}
+
+void loop() {
+  digitalWrite(11, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(11, LOW);
+  long front = pulseIn(12, HIGH, 25000) / 58;
+  digitalWrite(2, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(2, LOW);
+  long leftCm = pulseIn(3, HIGH, 25000) / 58;
+  if (digitalRead(13) == LOW) finished = 1;
+  if (phase != 0 && millis() >= until) {
+    if (phase == 1) {
+      phase = 3;
+      until = millis() + 1510;
+    } else {
+      phase = 0;
+    }
+  }
+  if (phase == 0 && finished == 0) {
+    if (leftCm > 40) {
+      phase = 1;
+      until = millis() + 536;
+    } else if (front <= 40) {
+      phase = 2;
+      until = millis() + 536;
+    } else {
+      phase = 3;
+      until = millis() + 1510;
+    }
+  }
+  if (phase == 3 && front <= 10 && finished == 0) {
+    phase = 2;
+    until = millis() + 536;
+  }
+  int l = 150;
+  int r = 150;
+  if (phase == 1) {
+    l = -170;
+    r = 170;
+  } else if (phase == 2) {
+    l = 170;
+    r = -170;
+  }
+  if (finished == 1) {
+    l = 0;
+    r = 0;
+  }
+  int left = l;
+  int right = r;
+${signedDrive}
+  delay(20);
+}`;
     if(profile==="distance")return `// HC-SR04 ile duvar algılama
 long turnUntil = 0;
  ${setup.replace("\n}", "\n  pinMode(11, OUTPUT);\n  pinMode(12, INPUT);\n}")}
