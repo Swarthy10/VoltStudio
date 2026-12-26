@@ -1,0 +1,55 @@
+.headeractions{display:flex;align-items:center;gap:12px}
+.themetoggle{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:center;width:76px;height:38px;padding:3px;border:1px solid #405563;border-radius:24px;background:#182934;isolation:isolate}
+.themeicon{z-index:1;display:grid;place-items:center;color:#829aa7;transition:color .25s ease}
+.themeicon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.themecursor{position:absolute;z-index:0;left:4px;top:4px;width:28px;height:28px;border-radius:50%;background:#087e83;box-shadow:0 1px 5px #0004;transition:transform .35s cubic-bezier(.2,.8,.2,1),background .25s ease}
+.themetoggle[aria-pressed="false"] .moon,.themetoggle[aria-pressed="true"] .sun{color:white}
+.themetoggle[aria-pressed="true"] .themecursor{transform:translateX(36px);background:#087e83}
+.themetoggle:focus-visible{outline:3px solid #36a9ac;outline-offset:3px}
+html[data-theme="light"]{color-scheme:light}
+html[data-theme="light"] body{background:#f3f6f8;color:#21323c}
+html[data-theme="light"] header{background:#fff;border-color:#d3dfe5}
+html[data-theme="light"] .panel{background:#fff;border-color:#cbd9e0}
+html[data-theme="light"] .panelhead,html[data-theme="light"] .toolbar,html[data-theme="light"] .pinhead,
+html[data-theme="light"] .setupbar,html[data-theme="light"] .terrainbar,html[data-theme="light"] .tracktools,
+html[data-theme="light"] .palette,html[data-theme="light"] .connectionrow{border-color:#d1dee4}
+html[data-theme="light"] p,html[data-theme="light"] small,html[data-theme="light"] .brand small,
+html[data-theme="light"] .designhint,html[data-theme="light"] .vehiclecontrols span,
+html[data-theme="light"] .tracktools span,html[data-theme="light"] .connectionpanel p,
+html[data-theme="light"] .connectionlabels,html[data-theme="light"] footer{color:#506875}
+html[data-theme="light"] .eyebrow,html[data-theme="light"] .symbol{color:#087980}
+html[data-theme="light"] button,html[data-theme="light"] select{background:#edf3f6;color:#243943;border-color:#b9ccd5}
+html[data-theme="light"] button:hover,html[data-theme="light"] select:hover{border-color:#087e83}
+html[data-theme="light"] .primary{background:#087e83;color:#fff;border-color:#087e83}
+html[data-theme="light"] .toolactive{background:#d1efec;border-color:#16848a;color:#15565b}
+html[data-theme="light"] .badge,html[data-theme="light"] .status{color:#405b67;border-color:#b9ccd5}
+html[data-theme="light"] .status.active{color:#086344;border-color:#48a77c}
+html[data-theme="light"] .status.error{color:#a22c24;border-color:#ce756d}
+html[data-theme="light"] .palette,html[data-theme="light"] .terrainbar,
+html[data-theme="light"] .tracktools,html[data-theme="light"] .terrainform,
+html[data-theme="light"] .filebar,html[data-theme="light"] .boardarea,
+html[data-theme="light"] .partsview,html[data-theme="light"] .vehicleview{background:#e9f0f4}
+html[data-theme="light"] .filebar,html[data-theme="light"] .pinhead,
+html[data-theme="light"] .zoombar span,html[data-theme="light"] .reference summary{color:#405d69}
+html[data-theme="light"] .codebox,html[data-theme="light"] .assistantlog,
+html[data-theme="light"] .assistantpreview pre,html[data-theme="light"] .assistantform input,
+html[data-theme="light"] .terrainform input,html[data-theme="light"] .connectionsearch input{
+  background:#f7fafb;color:#24404b;border-color:#c4d5de
+}
+html[data-theme="light"] textarea{color:#164a50;caret-color:#087e83}
+html[data-theme="light"] #lines{color:#657e8b}
+html[data-theme="light"] .serial pre{color:#205c51}
+html[data-theme="light"] .pin{background:#f1f5f7;color:#526a77;border-color:#c3d2da}
+html[data-theme="light"] .pin.on{background:#d1f1df;color:#145c37;border-color:#57a87a}
+html[data-theme="light"] .connectionpanel{background:#f3f8fa;border-color:#b9cdd6}
+html[data-theme="light"] .connectionpanel summary{color:#263d48}
+html[data-theme="light"] .connectionsource button{background:#d6eeec;color:#17545a;border-color:#8cb8ba}
+html[data-theme="light"] .connectionpins button{background:#e5f2f2;color:#20545b;border-color:#aac8cc}
+html[data-theme="light"] .connectionrow:hover{background:#e2eff2}
+html[data-theme="light"] .connectionarrow{color:#087980}
+html[data-theme="light"] .designcanvas .design-grid-base{fill:#edf3f6}
+html[data-theme="light"] .designcanvas .design-grid-dot{fill:#bdcdd5}
+html[data-theme="light"] .designcanvas .partcaption text{fill:#263e49}
+html[data-theme="light"] .themetoggle{background:#e6eef2;border-color:#b9ccd5}
+@media(prefers-reduced-motion:reduce){.themeicon,.themecursor{transition:none}}
+@media(max-width:480px){.headeractions{gap:6px}.brand{gap:8px}.brand strong{font-size:18px}}

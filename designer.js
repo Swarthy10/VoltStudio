@@ -231,14 +231,14 @@ void loop() {
     if(flashPins.size && flashWireSignature!==JSON.stringify(wires)){
       flashWires.clear();flashPins.clear();clearTimeout(flashTimer);flashTimer=null;
     }
-    let s=`<defs><pattern id="designGrid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#304451"/></pattern></defs><rect x="-100000" y="-100000" width="200000" height="200000" fill="#101e28"/><rect x="-100000" y="-100000" width="200000" height="200000" fill="url(#designGrid)"/><rect width="1000" height="500" fill="none" stroke="#293c49" stroke-width="1" pointer-events="none"/>`;
+    let s=`<defs><pattern id="designGrid" width="20" height="20" patternUnits="userSpaceOnUse"><circle class="design-grid-dot" cx="2" cy="2" r="1" fill="#304451"/></pattern></defs><rect class="design-grid-base" x="-100000" y="-100000" width="200000" height="200000" fill="#101e28"/><rect x="-100000" y="-100000" width="200000" height="200000" fill="url(#designGrid)"/><rect width="1000" height="500" fill="none" stroke="#293c49" stroke-width="1" pointer-events="none"/>`;
     // Surface layers are drawn first so mounted components remain visible.
     const layer=p=>p.kind==="table"?-2:p.kind==="bread"?-1:0;
     const order=[...parts].sort((a,b)=>layer(a)-layer(b));
     for(const p of order){
       const [,w,h]=kinds[p.kind];
       s+=`<g data-part="${p.id}" transform="translate(${p.x} ${p.y})"><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" fill="transparent" ${selection.has(p.id)?'stroke="#56d5d0" stroke-width="2" stroke-dasharray="5 3"':''}/>${art(p)}`;
-      if(p.kind!=="uno")s+=T(0,h/2+13,kinds[p.kind][0],"#b5c8d2",10);
+      if(p.kind!=="uno")s+='<g class="partcaption">'+T(0,h/2+13,kinds[p.kind][0],"#b5c8d2",10)+'</g>';
       s+="</g>";
     }
     for(let i=0;i<wires.length;i++){

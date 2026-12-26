@@ -5,7 +5,8 @@ const files=new Map([
   ["/",["index.html","text/html"]],["/index.html",["index.html","text/html"]],
   ["/style.css",["style.css","text/css"]],["/designer.css",["designer.css","text/css"]],
   ["/connection-list.css",["connection-list.css","text/css"]],
-  ...["simulator.js","app.js","components.js","connection-list.js","designer.js","setups.js","vehicle.js","assistant.js"].map(n=>["/"+n,[n,"text/javascript"]])
+  ["/theme.css",["theme.css","text/css"]],
+  ...["simulator.js","app.js","components.js","connection-list.js","designer.js","setups.js","vehicle.js","assistant.js","theme.js"].map(n=>["/"+n,[n,"text/javascript"]])
 ]);
 function json(res,status,data){
   res.writeHead(status,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"});
