@@ -16,7 +16,7 @@ const ctx={document:{getElementById:get,createElement:()=>new Element(),createEl
   performance:{now:()=>now},requestAnimationFrame:f=>{callbacks.set(++seq,f);return seq;},
   cancelAnimationFrame:id=>callbacks.delete(id),console,setTimeout,Blob,URL,location:{protocol:"file:"}};
 ctx.window=ctx;vm.createContext(ctx);
-for(const file of ["simulator.js","app.js","components.js","setups.js","designer.js","vehicle.js","assistant.js"])vm.runInContext(fs.readFileSync(file,"utf8"),ctx,{filename:file});
+for(const file of ["simulator.js","app.js","components.js","setups.js","connection-list.js","designer.js","vehicle.js","assistant.js"])vm.runInContext(fs.readFileSync(file,"utf8"),ctx,{filename:file});
 
 get("setupSelect").value="line";get("loadSetup").click();
 const original=get("code").value;

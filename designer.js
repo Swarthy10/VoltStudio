@@ -257,8 +257,32 @@ void loop() {
     svg.innerHTML=s;$("designCount").textContent=parts.length+" bileşen · "+wires.length+" kablo";
     $("selectTool").classList.toggle("toolactive",tool==="select");$("wireTool").classList.toggle("toolactive",tool==="wire");
     $("deletePart").disabled=selection.size===0&&selectedWire===null;
+    renderConnectionList();
     updateLights(typeof levels!=="undefined"?levels:[]);
   }
+  let connectionSignature="", connectionRows=[];
+  function renderConnectionList(){
+    const list=$("connectionList"), search=$("connectionSearch");
+    const query=String(search.value||"").trim().toLocaleLowerCase("tr");
+    const signature=JSON.stringify([parts.map(p=>[p.id,p.kind,p.x,p.y]),wires]);
+    if(signature!==connectionSignature){
+      connectionSignature=signature;
+      connectionRows=buildConnectionRows(parts,wires,terminals,kinds);
+    }
+    $("connectionCount").textContent=connectionRows.length+" grup";
+    const rows=connectionRows.map((g,i)=>({g,i})).filter(({g})=>!query||g.some(t=>t.label.toLocaleLowerCase("tr").includes(query)));
+    list.innerHTML=rows.length?rows.map(({g,i})=>
+      '<div class="connectionrow"><span class="connectionnumber">Grup '+(i+1)+'</span><div class="connectionpins">'+
+      g.map(t=>'<button type="button" data-connection-part="'+t.id+'" title="Bileşeni çizimde seç">'+esc(t.label)+'</button>').join("")+
+      '</div></div>').join(""):'<p class="connectionempty">'+(query?"Aramayla eşleşen bağlantı yok.":"Henüz bağlantı yok. Kablo aracıyla uçları bağla.")+'</p>';
+  }
+  $("connectionSearch").oninput=renderConnectionList;
+  $("connectionList").onclick=e=>{
+    const button=e.target.closest("[data-connection-part]");if(!button)return;
+    const id=Number(button.dataset.connectionPart);if(!get(id))return;
+    setSelection([id]);tool="select";pending=null;draw();inspect();
+    svg.scrollIntoView?.({block:"nearest",behavior:"smooth"});
+  };
   function inspect(){
     inspector.replaceChildren();
     if(selection.size>1){inspector.textContent=selection.size+" bileşen seçildi. Birlikte taşımak için sürükle.";return;}

@@ -13,7 +13,7 @@ const ctx={document:{getElementById:get,createElement:()=>new Element(),createEl
   performance:{now:()=>now},requestAnimationFrame:f=>{frames.set(++seq,f);return seq;},
   cancelAnimationFrame:id=>frames.delete(id),console,setTimeout,Blob,URL};
 ctx.window=ctx;vm.createContext(ctx);
-for(const file of ["simulator.js","app.js","components.js","setups.js","designer.js","vehicle.js"])vm.runInContext(fs.readFileSync(file,"utf8"),ctx,{filename:file});
+for(const file of ["simulator.js","app.js","components.js","setups.js","connection-list.js","designer.js","vehicle.js"])vm.runInContext(fs.readFileSync(file,"utf8"),ctx,{filename:file});
 function step(){now+=16;const batch=[...frames.values()];frames.clear();for(const f of batch)f(now);}
 function pose(){
   const m=get("vehicleIcon").attrs.transform.match(/translate\(([\d.-]+) ([\d.-]+)\) rotate\(([\d.-]+)\)/);

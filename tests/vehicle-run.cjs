@@ -16,7 +16,7 @@ const ctx={document:{getElementById:get,createElement:()=>new Element(),createEl
   performance:{now:()=>now},requestAnimationFrame:f=>{callbacks.set(++seq,f);return seq;},
   cancelAnimationFrame:id=>callbacks.delete(id),console,setTimeout,Blob,URL};
 ctx.window=ctx;vm.createContext(ctx);
-for(const file of ["simulator.js","app.js","components.js","setups.js","designer.js","vehicle.js"])vm.runInContext(fs.readFileSync(file,"utf8"),ctx,{filename:file});
+for(const file of ["simulator.js","app.js","components.js","setups.js","connection-list.js","designer.js","vehicle.js"])vm.runInContext(fs.readFileSync(file,"utf8"),ctx,{filename:file});
 assert.equal(get("status").textContent,"Çalışıyor");
 assert.ok(ctx.vehicleDrive);
 const start=get("vehicleIcon").attrs.transform;

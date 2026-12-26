@@ -1,0 +1,13 @@
+.connectionpanel{border-top:1px solid #293b48;padding:14px 16px}
+.connectionpanel summary{cursor:pointer;font-weight:600;color:#dce8ed}
+.connectionpanel summary .status{margin-left:8px;font-size:11px}
+.connectionpanel p{font-size:13px;color:#9cafbd;margin:9px 0}
+.connectionsearch{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:13px}
+.connectionsearch input{background:#101b24;color:#dce7ee;border:1px solid #354957;border-radius:6px;padding:7px 10px;min-width:180px}
+.connectionlist{margin-top:10px;max-height:320px;overflow:auto}
+.connectionrow{display:flex;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid #293b48}
+.connectionnumber{font-size:12px;color:#91a6b4;white-space:nowrap}
+.connectionpins{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.connectionpins button{font-size:12px;padding:4px 8px;color:#bde9e6;background:#17343d;border:1px solid #335b63}
+.connectionpins button:hover,.connectionpins button:focus-visible{border-color:#56d5d0}
+.connectionempty{padding:6px 0}
