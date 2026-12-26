@@ -15,6 +15,7 @@
   };
   let parts=[], wires=[], next=1, selected=null, selectedWire=null, tool="select", pending=null, drag=null, ghost=null, netCache=null;
   let selection=new Set(), marquee=null, pan=null, vehicle=null;
+  let flashWires=new Set(), flashPins=new Set(), flashTimer=null, flashWireSignature="";
   let view={x:0,y:0,w:1000,h:500};
   const col=12.4;
   const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
@@ -227,6 +228,9 @@ void loop() {
   }
   function draw(){
     netCache=null;
+    if(flashPins.size && flashWireSignature!==JSON.stringify(wires)){
+      flashWires.clear();flashPins.clear();clearTimeout(flashTimer);flashTimer=null;
+    }
     let s=`<defs><pattern id="designGrid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#304451"/></pattern></defs><rect x="-100000" y="-100000" width="200000" height="200000" fill="#101e28"/><rect x="-100000" y="-100000" width="200000" height="200000" fill="url(#designGrid)"/><rect width="1000" height="500" fill="none" stroke="#293c49" stroke-width="1" pointer-events="none"/>`;
     // Surface layers are drawn first so mounted components remain visible.
     const layer=p=>p.kind==="table"?-2:p.kind==="bread"?-1:0;
@@ -248,6 +252,19 @@ void loop() {
         const active=pending===pinKey(p,n);
         s+=C(p.x+x,p.y+y,tool==="wire"?(p.kind==="bread"?3.8:5):2.8,active?"#fff192":tool==="wire"?"#58c8c8":"#b8c8cd",`data-terminal="${pinKey(p,n)}" stroke="#24343e" stroke-width="1"`);
       }
+    }
+    // Draw the selected connection above the circuit so it remains easy to see.
+    if(flashPins.size){
+      s+='<g class="connectionflash" pointer-events="none">';
+      for(const i of flashWires){
+        const w=wires[i],a=w&&point(w.a),b=w&&point(w.b);if(!a||!b)continue;
+        const mid=(a.x+b.x)/2;
+        s+='<path class="connection-wire-flash" d="M'+a.x+' '+a.y+' C'+mid+' '+a.y+','+mid+' '+b.y+','+b.x+' '+b.y+'"/>';
+      }
+      for(const key of flashPins){
+        const p=point(key);if(p)s+=C(p.x,p.y,8,"none",'class="connection-pin-flash"');
+      }
+      s+="</g>";
     }
     if(ghost){const [,w,h]=kinds[ghost.kind];s+=R(ghost.x-w/2,ghost.y-h/2,w,h,"#4bc9c355",5,'pointer-events="none"');}
     if(marquee){
@@ -274,20 +291,29 @@ void loop() {
     if(renderKey===connectionRenderKey)return;
     connectionRenderKey=renderKey;
     const rows=connectionRows.map((g,i)=>({g,i})).filter(({g})=>!query||g.some(t=>t.label.toLocaleLowerCase("tr").includes(query)));
-    const pinButton=t=>'<button type="button" data-connection-part="'+t.id+'" title="Bileşeni çizimde seç">'+esc(t.label)+'</button>';
+    const pinButton=t=>'<button type="button" data-connection-part="'+t.id+'" title="Bağlantıyı çizimde parlat">'+esc(t.label)+'</button>';
     list.innerHTML=rows.length?'<div class="connectionlabels"><span>Pin</span><span></span><span>Bağlı uçlar</span></div>'+
-      rows.map(({g})=>{
+      rows.map(({g,i})=>{
         const source=g.find(t=>t.kind==="uno"||t.kind==="nano")||g[0];
-        return '<div class="connectionrow"><div class="connectionsource">'+pinButton(source)+
+        return '<div class="connectionrow" data-connection-group="'+i+'"><div class="connectionsource">'+pinButton(source)+
           '</div><span class="connectionarrow" aria-hidden="true">→</span><div class="connectionpins">'+
           g.filter(t=>t!==source).map(pinButton).join("")+'</div></div>';
       }).join(""):'<p class="connectionempty">'+(query?"Aramayla eşleşen bağlantı yok.":"Henüz bağlantı yok. Kablo aracıyla uçları bağla.")+'</p>';
   }
   $("connectionSearch").oninput=renderConnectionList;
   $("connectionList").onclick=e=>{
-    const button=e.target.closest("[data-connection-part]");if(!button)return;
-    const id=Number(button.dataset.connectionPart);if(!get(id))return;
-    setSelection([id]);tool="select";pending=null;draw();inspect();
+    const row=e.target.closest("[data-connection-group]");if(!row)return;
+    const group=connectionRows[Number(row.dataset.connectionGroup)];if(!group)return;
+    clearTimeout(flashTimer);
+    flashPins=new Set(group.map(pin=>pin.key));
+    flashWires=new Set(connectionWireIndices(group,wires));
+    flashWireSignature=JSON.stringify(wires);
+    const button=e.target.closest("[data-connection-part]");
+    if(button && get(Number(button.dataset.connectionPart))){
+      setSelection([Number(button.dataset.connectionPart)]);tool="select";pending=null;
+    }
+    draw();inspect();
+    flashTimer=setTimeout(()=>{flashWires.clear();flashPins.clear();flashTimer=null;draw();},1800);
     svg.scrollIntoView?.({block:"nearest",behavior:"smooth"});
   };
   function inspect(){

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="tr">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VoltStudio</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="designer.css"><link rel="stylesheet" href="connection-list.css?v=2"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VoltStudio</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="designer.css"><link rel="stylesheet" href="connection-list.css?v=3"></head>
 <body>
 <header><div class="brand"><span class="mark">∞</span><div><strong>VoltStudio</strong><small>Tarayıcı simülatörü</small></div></div><span class="badge"><i></i> Yerel çalışma alanı</span></header>
 <main>
@@ -83,13 +83,13 @@
 <p id="designHint" class="designhint">Boş alanda fareyi basılı tutup sürükleyerek parçaları seç. Tekerlekle yakınlaş veya uzaklaş. Orta tuşla görünümü kaydır.</p>
 <details class="connectionpanel" open>
 <summary>Pin ve bağlantı listesi <span id="connectionCount" class="status"></span></summary>
-<p>Aynı bağlantı grubundaki uçlar birlikte gösterilir. Bir uca dokunarak bileşeni çizimde seçebilirsin.</p>
+<p>Bir bağlantıya tıklayarak ilgili kabloları ve pinleri çizimde kısa süre parlatabilirsin.</p>
 <label class="connectionsearch">Bağlantı ara <input id="connectionSearch" type="search" placeholder="Örn. D5, GND, LED"></label>
 <div id="connectionList" class="connectionlist"><p class="connectionempty">Bağlantılar yükleniyor…</p></div>
 </details>
 </div></div></section><details class="reference"><summary>Sabit bağlantı örneği</summary><section class="panel parts"><div class="panelhead"><div><span class="symbol">▦</span> Breadboard ve bileşenler</div><span class="badge">Sabit bağlantılar</span></div><div class="partsview"><svg id="breadboard" viewBox="0 0 900 310" role="img" aria-label="Potansiyometre ve LED bağlantılarını gösteren breadboard"></svg></div><div class="partcontrols"><label class="sliderrow"><span>Potansiyometre <small>A0 · <b id="potValue">512</b> / 1023</small></span><input id="pot" type="range" min="0" max="1023" value="512"></label><label>LED pini <select id="ledPin" aria-label="Harici LED pini"></select></label><span id="ledState" class="status">LED sönük</span></div><p class="wiringnote">Potansiyometre uçları 5V, A0 ve GND. LED, seçilen pine 220 Ω direnç üzerinden bağlanır.</p></section></details><section class="panel serial"><div class="panelhead"><div><span class="symbol">›_</span> Seri monitör</div><button id="clear">Temizle</button></div><pre id="output" aria-live="polite">Simülasyon çıktısı burada görünecek.</pre></section>
 <footer>Temel Arduino komutları desteklenir. Gerçek donanım ve tam C++ derleyicisi içermez.</footer>
-</main><script src="simulator.js"></script><script src="app.js"></script><script src="components.js"></script><script src="setups.js"></script><script src="connection-list.js?v=2"></script><script src="designer.js?v=2"></script><script src="vehicle.js"></script><script src="assistant.js"></script>
+</main><script src="simulator.js"></script><script src="app.js"></script><script src="components.js"></script><script src="setups.js"></script><script src="connection-list.js?v=3"></script><script src="designer.js?v=3"></script><script src="vehicle.js"></script><script src="assistant.js"></script>
 </body></html>
 
 

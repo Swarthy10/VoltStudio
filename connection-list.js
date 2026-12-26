@@ -41,9 +41,13 @@ function buildConnectionRows(parts, wires, terminals, kinds) {
     if (!part || !terminals(part).some(t => t[0] === pin)) continue;
     const r = root(k);
     if (!groups.has(r)) groups.set(r, []);
-    groups.get(r).push({id: part.id, kind:part.kind, label: kinds[part.kind][0] + " #" + id + " · " + pin.toUpperCase()});
+    groups.get(r).push({id: part.id, key:k, kind:part.kind, label: kinds[part.kind][0] + " #" + id + " · " + pin.toUpperCase()});
   }
   return [...groups.values()].filter(g => g.length > 1)
     .map(g => g.sort((a, b) => a.id - b.id || a.label.localeCompare(b.label)));
 }
-if (typeof module !== "undefined" && module.exports) module.exports = {buildConnectionRows};
+function connectionWireIndices(group, wires) {
+  const keys = new Set(group.map(pin => pin.key));
+  return wires.flatMap((wire, index) => keys.has(wire.a) || keys.has(wire.b) ? [index] : []);
+}
+if (typeof module !== "undefined" && module.exports) module.exports = {buildConnectionRows, connectionWireIndices};

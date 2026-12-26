@@ -12,7 +12,9 @@ class Element {
 const elements=new Map();
 const get=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id);};
 const window={};
-const context={window,document:{createElement:()=>new Element()},$:get,levels:Array(20).fill(0),console};
+let flashDone;
+const context={window,document:{createElement:()=>new Element()},$:get,levels:Array(20).fill(0),console,
+  setTimeout:fn=>{flashDone=fn;return 1;},clearTimeout:()=>{}};
 vm.createContext(context);
 for(const file of ["connection-list.js","designer.js"])vm.runInContext(fs.readFileSync(file,"utf8"),context);
 assert.equal(window.designAnalog(14),512);
@@ -26,6 +28,10 @@ assert.equal(get("zoomLevel").textContent,"125%");
 get("zoomFit").onclick();
 assert.equal(get("zoomLevel").textContent,"100%");
 const canvas=get("designSvg");
+get("connectionList").onclick({target:{closest:s=>s==="[data-connection-group]"?{dataset:{connectionGroup:"0"}}:null}});
+assert.match(canvas.innerHTML,/connection-wire-flash/);
+flashDone();
+assert.doesNotMatch(canvas.innerHTML,/connection-wire-flash/);
 const blank={closest(){return null;}};
 canvas.handlers.pointerdown({button:0,pointerId:1,clientX:1,clientY:1,target:blank});
 canvas.handlers.pointermove({clientX:999,clientY:499});
