@@ -6,6 +6,8 @@ const files=new Map([
   ["/style.css",["style.css","text/css"]],["/designer.css",["designer.css","text/css"]],
   ["/connection-list.css",["connection-list.css","text/css"]],
   ["/theme.css",["theme.css","text/css"]],
+  ["/typography.css",["typography.css","text/css"]],
+  ...["nunito-latin.woff2","nunito-latin-ext.woff2"].map(n=>["/fonts/"+n,["fonts/"+n,"font/woff2"]]),
   ...["simulator.js","app.js","components.js","connection-list.js","designer.js","setups.js","vehicle.js","assistant.js","theme.js"].map(n=>["/"+n,[n,"text/javascript"]])
 ]);
 function json(res,status,data){
@@ -32,7 +34,7 @@ http.createServer(async(req,res)=>{
   if(!entry){res.writeHead(404);res.end();return;}
   fs.readFile(path.join(__dirname,entry[0]),(err,data)=>{
     if(err){res.writeHead(500);res.end();return;}
-    res.writeHead(200,{"Content-Type":entry[1]+"; charset=utf-8","Cache-Control":"no-store"});res.end(data);
+    res.writeHead(200,{"Content-Type":entry[1].startsWith("font/")?entry[1]:entry[1]+"; charset=utf-8","Cache-Control":"no-store"});res.end(data);
   });
 }).listen(8765,"127.0.0.1",()=>console.log("VoltStudio: http://127.0.0.1:8765"));
 

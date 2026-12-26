@@ -105,3 +105,7 @@ Asistan testleri için `node tests/assistant.cjs` çalıştırın. Test, dış A
 ## GitHub Pages
 
 Statik sürüm GitHub Pages üzerinde çalışır. Kod editörü, devre ve parkur simülasyonu ile yerel öneriler kullanılabilir. OpenAI modu için sunucu gerekir ve Pages üzerinde etkinleşmez. Yerel çalıştırma yönergeleri yukarıdadır.
+
+## Yazı tipi
+
+Arayüz [Nunito](https://github.com/googlefonts/nunito) kullanır. Latin ve Latin Extended dosyaları projede barındırılır. Lisans [SIL OFL 1.1](fonts/OFL-Nunito.txt) dosyasındadır. Kod editörü eş aralıklı yazı tipini korur.
