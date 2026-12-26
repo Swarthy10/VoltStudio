@@ -20,5 +20,5 @@
 .connection-wire-flash{fill:none;stroke:#fff36b;stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 5px #ffe75a);animation:connectionFade 2.2s ease-out forwards}
 .connection-pin-flash{stroke:#fff36b;stroke-width:3;filter:drop-shadow(0 0 4px #ffe75a);animation:connectionFade 2.2s ease-out forwards}
 @keyframes connectionFade{0%,20%{opacity:1}100%{opacity:0}}
-@media(prefers-reduced-motion:reduce){.connection-wire-flash,.connection-pin-flash{animation:none}}
+
 @media(max-width:520px){.connectionlabels,.connectionrow{grid-template-columns:minmax(85px,1fr) 16px minmax(85px,1fr);gap:4px}.connectionpanel{margin:8px;padding:10px}}
