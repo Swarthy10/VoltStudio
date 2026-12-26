@@ -32,5 +32,5 @@ http.createServer(async(req,res)=>{
     if(err){res.writeHead(500);res.end();return;}
     res.writeHead(200,{"Content-Type":entry[1]+"; charset=utf-8","Cache-Control":"no-store"});res.end(data);
   });
-}).listen(8765,"127.0.0.1",()=>console.log("Arduino Lab: http://127.0.0.1:8765"));
+}).listen(8765,"127.0.0.1",()=>console.log("VoltStudio: http://127.0.0.1:8765"));
 

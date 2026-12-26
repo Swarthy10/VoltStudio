@@ -1,4 +1,6 @@
-# Arduino Lab
+# VoltStudio
+
+VoltStudio bağımsız bir simülasyon projesidir ve Arduino ile resmi bir bağlantısı yoktur. Arduino, Arduino’nun tescilli markasıdır.
 
 Tarayıcıda Arduino skeci düzenlemek ve temel pin davranışlarını görmek için yerel bir simülatör.
 

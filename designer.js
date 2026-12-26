@@ -579,7 +579,7 @@ void loop() {
       if(typeof reset==="function")reset();
       if(typeof data.sketch==="string"){$("code").value=data.sketch;lines();}
       draw();inspect();window.resetVehicle?.();$("designHint").textContent="Devre dosyası açıldı.";
-    }catch(e){$("designHint").textContent="Devre dosyası açılamadı. Geçerli bir Arduino Lab JSON dosyası seçin.";}
+    }catch(e){$("designHint").textContent="Devre dosyası açılamadı. Geçerli bir VoltStudio JSON dosyası seçin.";}
     finally{$("designFile").value="";}
   };
   seed();
