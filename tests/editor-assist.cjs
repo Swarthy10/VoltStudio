@@ -1,0 +1,17 @@
+const assert=require("node:assert/strict");
+const {codeContext,pairedEdit,completionList}=require("../editor-assist.js");
+assert.deepEqual(pairedEdit("pinMode",7,7,"("),{start:7,end:7,text:"()",from:8,to:8});
+assert.deepEqual(pairedEdit("()",1,1,")"),{start:1,end:1,text:"",from:2,to:2});
+assert.deepEqual(pairedEdit("()",1,1,"Backspace"),{start:0,end:2,text:"",from:0,to:0});
+assert.equal(pairedEdit("abc",3,3,"Backspace"),null);
+assert.deepEqual(pairedEdit("abc",0,3,"["),{start:0,end:3,text:"[abc]",from:1,to:4});
+assert.equal(pairedEdit("// comment",10,10,"("),null);
+assert.equal(pairedEdit('"hello"',3,3,"("),null);
+assert.deepEqual(pairedEdit('""',1,1,'"'),{start:1,end:1,text:"",from:2,to:2});
+assert.equal(codeContext("/* hello */ void",16).state,"code");
+assert.ok(completionList("pinMo",5).items.some(x=>x.word==="pinMode"));
+assert.equal(completionList("// pinMo",8),null);
+assert.ok(completionList("int motorSpeed; motorS",22).items.some(x=>x.word==="motorSpeed"));
+assert.ok(completionList("",0,true).items.length);
+assert.equal(completionList("p",1),null);
+console.log("Editor assist tests passed");

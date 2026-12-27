@@ -31,3 +31,17 @@ html[data-theme="light"] .editor.editor-fullscreen{background:#f3f8fa}
 .editor-fullscreen .codebox{height:auto;min-height:0;flex:1}
 @media(max-width:760px){.editoractions button,.editor-fullscreen .toolbar button{min-height:44px}.editor-fullscreen .panelhead{gap:8px;flex-wrap:wrap}.editor-fullscreen .codebox{min-height:100px}}
 @media(forced-colors:active){.syntax-ready .codeinput pre{display:none}.syntax-ready .codeinput textarea{color:CanvasText;-webkit-text-fill-color:CanvasText;caret-color:CanvasText}}
+.editorsettings{margin:0 0 10px;border:1px solid #344b58;border-radius:10px;padding:8px 12px;flex-shrink:0}
+.editorsettings summary{cursor:pointer;font-weight:700;min-height:28px;line-height:28px}
+.editorsettingsbody{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:8px 0 4px}
+.editorsettingsbody label{display:flex;align-items:center;gap:7px;cursor:pointer}
+.editorsettingsbody input{accent-color:#168d91;width:17px;height:17px}
+.editorsettingsbody small{opacity:.75}
+.codesuggestions{position:fixed;z-index:1200;min-width:170px;max-width:min(340px,calc(100vw - 16px));max-height:220px;overflow:auto;background:#203440;color:#e3edf1;border:1px solid #48616f;border-radius:9px;box-shadow:0 8px 24px #0005;padding:4px;font:13px/1.5 ui-monospace,Consolas,monospace}
+.codesuggestions[hidden]{display:none}
+.codesuggestions [role=option]{padding:5px 9px;cursor:pointer;border-radius:5px;white-space:nowrap}
+.codesuggestions [aria-selected=true],.codesuggestions [role=option]:hover{background:#285b68;color:#fff}
+.completionmirror{position:fixed;left:-100000px;top:0;visibility:hidden;white-space:pre;width:max-content;box-sizing:border-box;pointer-events:none}
+html[data-theme="light"] .editorsettings{border-color:#c3d5dd}
+html[data-theme="light"] .codesuggestions{background:#fff;color:#263d48;border-color:#b8cdd7;box-shadow:0 8px 24px #243f5026}
+html[data-theme="light"] .codesuggestions [aria-selected=true],html[data-theme="light"] .codesuggestions [role=option]:hover{background:#d4eef0;color:#174c56}
