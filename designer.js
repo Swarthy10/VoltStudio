@@ -19,6 +19,7 @@
   let parts=[], wires=[], next=1, selected=null, selectedWire=null, tool="select", pending=null, drag=null, ghost=null, netCache=null;
   let selection=new Set(), marquee=null, pan=null, vehicle=null;
   let flashWires=new Set(), flashPins=new Set(), flashTimer=null, flashWireSignature="";
+  const workspaceWidth=3000,workspaceHeight=1500,maxViewWidth=6000;
   let view={x:0,y:0,w:1000,h:500};
   const touches=new Map();let touchGesture=false,pinch=null;
   const col=12.4;
@@ -275,22 +276,19 @@ void loop() {
     if(flashPins.size && flashWireSignature!==JSON.stringify(wires)){
       flashWires.clear();flashPins.clear();clearTimeout(flashTimer);flashTimer=null;
     }
-    let s=`<defs><pattern id="designGrid" width="20" height="20" patternUnits="userSpaceOnUse"><circle class="design-grid-dot" cx="2" cy="2" r="1" fill="#304451"/></pattern></defs><rect class="design-grid-base" x="-100000" y="-100000" width="200000" height="200000" fill="#101e28"/><rect x="-100000" y="-100000" width="200000" height="200000" fill="url(#designGrid)"/><rect width="1000" height="500" fill="none" stroke="#293c49" stroke-width="1" pointer-events="none"/>`;
-    // Surface layers are drawn first so mounted components remain visible.
+    let s=`<defs><pattern id="designGrid" width="20" height="20" patternUnits="userSpaceOnUse"><circle class="design-grid-dot" cx="2" cy="2" r="1" fill="#304451"/></pattern></defs><rect class="design-grid-base" x="-100000" y="-100000" width="200000" height="200000" fill="#101e28"/><rect width="${workspaceWidth}" height="${workspaceHeight}" fill="url(#designGrid)"/><rect width="${workspaceWidth}" height="${workspaceHeight}" fill="none" stroke="#52707d" stroke-width="2" pointer-events="none"/>`;
+    // Tables and breadboards sit below wires, which sit below components.
     const layer=p=>p.kind==="table"?-2:p.kind==="bread"?-1:0;
-    const order=[...parts].sort((a,b)=>layer(a)-layer(b));
-    for(const p of order){
+    const movingIds=new Set([...selection,...(drag?.items.map(p=>p.id)||[])]);
+    const order=[...parts].sort((a,b)=>layer(a)-layer(b)||Number(movingIds.has(a.id))-Number(movingIds.has(b.id)));
+    function drawPart(p){
       const [,w,h]=kinds[p.kind];
       s+=`<g data-part="${p.id}" transform="translate(${p.x} ${p.y})"><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" fill="transparent" ${selection.has(p.id)?'stroke="#56d5d0" stroke-width="2" stroke-dasharray="5 3"':''}/>${art(p)}`;
       if(p.kind!=="uno")s+='<g class="partcaption">'+T(0,h/2+13,kinds[p.kind][0],"#b5c8d2",10)+'</g>';
       s+="</g>";
     }
-    for(let i=0;i<wires.length;i++){
-      const w=wires[i],a=point(w.a),b=point(w.b);if(!a||!b)continue;
-      const mid=(a.x+b.x)/2, color=["#e4b85b","#65d4a4","#e87769","#77a9e6"][i%4];
-      s+=`<g data-wire="${i}"><path d="M${a.x} ${a.y} C${mid} ${a.y},${mid} ${b.y},${b.x} ${b.y}" fill="none" stroke="transparent" stroke-width="12"/>`+L(`M${a.x} ${a.y} C${mid} ${a.y},${mid} ${b.y},${b.x} ${b.y}`,i===selectedWire?"#ffffff":color,i===selectedWire?5:3)+"</g>";
-    }
-    for(const p of order){
+    for(const p of order)if(layer(p)<0)drawPart(p);
+    function drawTerminals(p){
       for(const [n,x,y] of terminals(p)){
         if(tool!=="wire"&&p.kind==="bread")continue;
         const active=pending===pinKey(p,n);
@@ -298,14 +296,20 @@ void loop() {
         if(tool==="wire"&&["visionXY","visionColor","visionLine","irDigital","irSharp","lineArray8","drv","l9110"].includes(p.kind))s+=T(p.x+x,p.y+y+10,n.toUpperCase(),"#b5c8d2",7);
       }
     }
+    for(const p of order)if(layer(p)<0)drawTerminals(p);
+    for(let i=0;i<wires.length;i++){
+      const w=wires[i],a=point(w.a),b=point(w.b);if(!a||!b)continue;
+      const mid=(a.x+b.x)/2, color=["#e4b85b","#65d4a4","#e87769","#77a9e6"][i%4];
+      const d=`M${a.x} ${a.y} C${mid} ${a.y},${mid} ${b.y},${b.x} ${b.y}`;
+      s+=`<g data-wire="${i}"><path d="${d}" fill="none" stroke="transparent" stroke-width="12"/>`+L(d,i===selectedWire?"#ffffff":color,i===selectedWire?5:3);
+      if(flashWires.has(i))s+=`<path class="connection-wire-flash" d="${d}" pointer-events="none"/>`;
+      s+="</g>";
+    }
+    for(const p of order)if(layer(p)===0)drawPart(p);
+    for(const p of order)if(layer(p)===0)drawTerminals(p);
     // Draw the selected connection above the circuit so it remains easy to see.
     if(flashPins.size){
       s+='<g class="connectionflash" pointer-events="none">';
-      for(const i of flashWires){
-        const w=wires[i],a=w&&point(w.a),b=w&&point(w.b);if(!a||!b)continue;
-        const mid=(a.x+b.x)/2;
-        s+='<path class="connection-wire-flash" d="M'+a.x+' '+a.y+' C'+mid+' '+a.y+','+mid+' '+b.y+','+b.x+' '+b.y+'"/>';
-      }
       for(const key of flashPins){
         const p=point(key);if(p)s+=C(p.x,p.y,8,"none",'class="connection-pin-flash"');
       }
@@ -427,7 +431,7 @@ void loop() {
       select.value=p.motorId?String(p.motorId):"";
       select.onchange=()=>{
         const m=get(select.value);p.motorId=m?.kind==="motor"?m.id:null;
-        if(m&&m.kind==="motor"){p.x=clamp(m.x+(m.x>920?-55:55),26,974);p.y=clamp(m.y-3,26,459);}
+        if(m&&m.kind==="motor"){p.x=clamp(m.x+(m.x>workspaceWidth-80?-55:55),26,workspaceWidth-26);p.y=clamp(m.y-3,26,workspaceHeight-41);}
         draw();inspect();
       };
       inspector.append(label);
@@ -580,7 +584,7 @@ void loop() {
     $("zoomLevel").textContent=Math.round(100000/view.w)+"%";
   }
   function zoom(factor,anchor={x:view.x+view.w/2,y:view.y+view.h/2}){
-    const old=view.w, w=clamp(old/factor,125,2000), h=view.h*w/old;
+    const old=view.w, w=clamp(old/factor,125,maxViewWidth), h=view.h*w/old;
     view={x:anchor.x-(anchor.x-view.x)*w/old,y:anchor.y-(anchor.y-view.y)*w/old,w,h};applyView();
   }
   $("zoomIn").onclick=()=>zoom(1.25);
@@ -590,6 +594,10 @@ void loop() {
     view={x:(1000-w)/2,y:(500-h)/2,w,h};applyView();
   }
   $("zoomFit").onclick=fitView;
+  $("zoomAll").onclick=()=>{
+    const ratio=view.h/view.w,h=Math.max(workspaceHeight,workspaceWidth*ratio),w=h/ratio;
+    view={x:(workspaceWidth-w)/2,y:(workspaceHeight-h)/2,w,h};applyView();
+  };
   $("panTool").onclick=()=>{tool=tool==="pan"?"select":"pan";pending=null;draw();inspect();};
   function resizeView(){
     const b=svg.getBoundingClientRect?.();if(!b||!b.width||!b.height)return;
@@ -609,7 +617,7 @@ void loop() {
   function updatePinch(){
     const next=touchPair();if(!pinch){pinch=next;return;}
     const before=coords({clientX:pinch.x,clientY:pinch.y}),after=coords({clientX:next.x,clientY:next.y});
-    const w=clamp(view.w*pinch.d/next.d,125,2000),scale=w/view.w;
+    const w=clamp(view.w*pinch.d/next.d,125,maxViewWidth),scale=w/view.w;
     view={x:before.x-(after.x-view.x)*scale,y:before.y-(after.y-view.y)*scale,w,h:view.h*scale};
     pinch=next;applyView();
   }
@@ -617,7 +625,7 @@ void loop() {
     e.preventDefault();zoom(Math.exp(-clamp(e.deltaY,-120,120)*0.0025),coords(e));
   },{passive:false});
   function place(kind,x,y){
-    const [,w,h]=kinds[kind];const p=add(kind,clamp(x,w/2,1000-w/2),clamp(y,h/2,487-h/2));setSelection([p.id]);tool="select";pending=null;draw();inspect();
+    const [,w,h]=kinds[kind];const p=add(kind,clamp(x,w/2,workspaceWidth-w/2),clamp(y,h/2,workspaceHeight-13-h/2));setSelection([p.id]);tool="select";pending=null;draw();inspect();
   }
   const paletteButtons=[];
   for(const [kind,[name]] of Object.entries(kinds)){
@@ -628,7 +636,7 @@ void loop() {
     b.querySelector("g").innerHTML=`<g transform="scale(${scale})">${art(sample)}</g>`;
     palette.append(b);
     paletteButtons.push({b,name,kind});
-    const placeCenter=()=>place(kind,clamp(view.x+view.w/2,0,1000),clamp(view.y+view.h/2,0,500));
+    const placeCenter=()=>place(kind,clamp(view.x+view.w/2,0,workspaceWidth),clamp(view.y+view.h/2,0,workspaceHeight));
     b.addEventListener("click",e=>{if(e.detail===0)placeCenter();});
     b.addEventListener("pointerdown",e=>{
       if(e.button!==0)return;
@@ -636,7 +644,7 @@ void loop() {
       const move=ev=>{if(Math.hypot(ev.clientX-start.x,ev.clientY-start.y)>5){const q=coords(ev);ghost={kind,x:q.x,y:q.y};draw();}};
       const end=ev=>{
         b.removeEventListener("pointermove",move);b.removeEventListener("pointerup",end);b.removeEventListener("pointercancel",cancel);
-        const q=coords(ev),bounds=svg.getBoundingClientRect(),inside=ev.clientX>=bounds.left&&ev.clientX<=bounds.right&&ev.clientY>=bounds.top&&ev.clientY<=bounds.bottom&&q.x>=0&&q.x<=1000&&q.y>=0&&q.y<=500;
+        const q=coords(ev),bounds=svg.getBoundingClientRect(),inside=ev.clientX>=bounds.left&&ev.clientX<=bounds.right&&ev.clientY>=bounds.top&&ev.clientY<=bounds.bottom&&q.x>=0&&q.x<=workspaceWidth&&q.y>=0&&q.y<=workspaceHeight;
         if(inside)place(kind,q.x,q.y);else if(Math.hypot(ev.clientX-start.x,ev.clientY-start.y)<5)placeCenter();
         ghost=null;draw();
       };
@@ -681,7 +689,7 @@ void loop() {
       if(selection.has(p.id)){
         const moving=new Set(selection);
         for(const t of parts.filter(v=>v.kind==="table"&&moving.has(v.id))){
-          for(const v of parts)if(v.id!==t.id){
+          for(const v of parts)if(v.id!==t.id&&v.kind!=="table"){
             const [,w,h]=kinds[v.kind];
             if(Math.abs(v.x-t.x)+w/2<=310&&Math.abs(v.y-t.y)+h/2<=155)moving.add(v.id);
           }
@@ -721,8 +729,8 @@ void loop() {
     let minX=-Infinity,maxX=Infinity,minY=-Infinity,maxY=Infinity;
     for(const item of drag.items){
       const p=get(item.id);if(!p)continue;const [,w,h]=kinds[p.kind];
-      minX=Math.max(minX,w/2-item.x);maxX=Math.min(maxX,1000-w/2-item.x);
-      minY=Math.max(minY,h/2-item.y);maxY=Math.min(maxY,485-h/2-item.y);
+      minX=Math.max(minX,w/2-item.x);maxX=Math.min(maxX,workspaceWidth-w/2-item.x);
+      minY=Math.max(minY,h/2-item.y);maxY=Math.min(maxY,workspaceHeight-15-h/2-item.y);
     }
     dx=clamp(dx,minX,maxX);dy=clamp(dy,minY,maxY);
     if(Math.hypot(dx,dy)>2)for(const item of drag.items){
@@ -785,7 +793,7 @@ void loop() {
       const loaded=data.parts.map(p=>{
         if(!p||!Object.hasOwn(kinds,p.kind)||!Number.isSafeInteger(p.id)||p.id<1||p.id>1000000||ids.has(p.id)||!Number.isFinite(p.x)||!Number.isFinite(p.y))throw Error();
         ids.add(p.id);const [,w,h]=kinds[p.kind];
-        return {id:p.id,kind:p.kind,x:clamp(p.x,w/2,1000-w/2),y:clamp(p.y,h/2,485-h/2),value:clamp(Number.isFinite(p.value)?p.value:512,0,1023),pressed:p.pressed===true,direction:["front","left","right"].includes(p.direction)?p.direction:"front",motorId:Number.isSafeInteger(p.motorId)?p.motorId:null,
+        return {id:p.id,kind:p.kind,x:clamp(p.x,w/2,workspaceWidth-w/2),y:clamp(p.y,h/2,workspaceHeight-15-h/2),value:clamp(Number.isFinite(p.value)?p.value:512,0,1023),pressed:p.pressed===true,direction:["front","left","right"].includes(p.direction)?p.direction:"front",motorId:Number.isSafeInteger(p.motorId)?p.motorId:null,
           auto:typeof p.auto==="boolean"?p.auto:undefined,distance:clamp(Number.isFinite(p.distance)?p.distance:50,2,200),threshold:clamp(Number.isFinite(p.threshold)?p.threshold:35,2,100),targetY:clamp(Number.isFinite(p.targetY)?p.targetY:512,0,1023),color:["red","green","blue","yellow","white","black"].includes(p.color)?p.color:"red"};
       });
       if(data.wires.some(w=>!w||typeof w.a!=="string"||typeof w.b!=="string"))throw Error();
