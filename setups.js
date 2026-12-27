@@ -128,6 +128,39 @@ void loop() {
 ${turn}
   delay(20);
 }`;
+    if(profile==="line5")return `// Beş analog sensörle çizgi takibi · PD kontrolü
+// A0 soldaki, A4 sağdaki sensör. Siyah çizgide değer düşer.
+long previousError = 0;
+int searchDirection = 1;
+int baseSpeed = 145;
+int kp = 50;
+int kd = 22;
+${setup.replace("\n}", "\n  pinMode(A0, INPUT);\n  pinMode(A1, INPUT);\n  pinMode(A2, INPUT);\n  pinMode(A3, INPUT);\n  pinMode(A4, INPUT);\n}")}
+
+void loop() {
+  long a = 1023 - analogRead(A0);
+  long b = 1023 - analogRead(A1);
+  long c = 1023 - analogRead(A2);
+  long d = 1023 - analogRead(A3);
+  long e = 1023 - analogRead(A4);
+  long total = a + b + c + d + e;
+  int left = 0;
+  int right = 0;
+  if (total < 150) {
+    left = 85 * searchDirection;
+    right = 0 - left;
+  } else {
+    long error = (0 - 2000 * a - 1000 * b + 1000 * d + 2000 * e) / total;
+    long correction = (kp * error + kd * (error - previousError)) / 1000;
+    left = constrain(baseSpeed + correction, 55, 220);
+    right = constrain(baseSpeed - correction, 55, 220);
+    if (error > 0) searchDirection = 1;
+    if (error < 0) searchDirection = -1;
+    previousError = error;
+  }
+${signedDrive}
+  delay(15);
+}`;
     if(profile==="line")return `// Üç sensörlü çizgi takibi · PD kontrolü
 int previousError = 0;
 int searchDirection = 1;
@@ -159,6 +192,7 @@ ${signedDrive}
   delay(15);
 }`;
     if(profile==="sumo")return `// Sınırdan geri çekil, dön ve rakibe yönel
+// A0 yakınlık sensörü, D11/D12 ultrasonik sensör
 long escapeUntil = 0;
 long turnUntil = 0;
 int attackSpeed = 185;
@@ -167,7 +201,7 @@ int reverseSpeed = 180;
 int turnSpeed = 160;
 int escapeMs = 550;
 int turnMs = 600;
-${setup.replace("\n}", "\n  pinMode(2, INPUT);\n  pinMode(4, INPUT);\n  pinMode(11, OUTPUT);\n  pinMode(12, INPUT);\n}")}
+${setup.replace("\n}", "\n  pinMode(2, INPUT);\n  pinMode(4, INPUT);\n  pinMode(11, OUTPUT);\n  pinMode(12, INPUT);\n  pinMode(A0, INPUT);\n}")}
 
 void loop() {
   if (millis() >= turnUntil && (digitalRead(2) == HIGH || digitalRead(4) == HIGH)) {
@@ -175,6 +209,7 @@ void loop() {
     turnUntil = escapeUntil + turnMs;
   }
 ${ultrasonic}
+  int proximity = analogRead(A0);
   int left = 0;
   int right = 0;
   if (millis() < escapeUntil) {
@@ -183,7 +218,7 @@ ${ultrasonic}
   } else if (millis() < turnUntil) {
     left = turnSpeed;
     right = -turnSpeed;
-  } else if (cm > 0 && cm < 180) {
+  } else if ((cm > 0 && cm < 180) || proximity > 300) {
     left = attackSpeed;
     right = attackSpeed;
   } else {

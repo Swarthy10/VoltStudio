@@ -11,7 +11,7 @@
     motor:["DC motor",64,48], vision:["Görüş sensörü",66,54], battery:["DC besleme",44,64],
     tb:["TB6612FNG sürücü",148,116], wheel:["Tekerlek",52,52], table:["Masa",620,310],
     ultrasonic:["HC-SR04 mesafe",64,40], bumper:["Temas sensörü",42,32],
-    lineSensor:["3’lü çizgi sensörü",72,36], ir:["IR mesafe sensörü",44,34]
+    lineSensor:["3’lü çizgi sensörü",72,36], lineArray:["5’li analog çizgi sensörü",100,38], ir:["IR mesafe sensörü",44,34]
   };
   let parts=[], wires=[], next=1, selected=null, selectedWire=null, tool="select", pending=null, drag=null, ghost=null, netCache=null;
   let selection=new Set(), marquee=null, pan=null, vehicle=null;
@@ -39,6 +39,7 @@
       case "ultrasonic":return [["vcc",-24,18],["trig",-8,18],["echo",8,18],["gnd",24,18]];
       case "bumper":return [["a",-12,15],["b",12,15]];
       case "lineSensor":return [["l",-24,16],["c",-12,16],["r",0,16],["vcc",12,16],["gnd",24,16]];
+      case "lineArray":return [["s1",-36,17],["s2",-24,17],["s3",-12,17],["s4",0,17],["s5",12,17],["vcc",24,17],["gnd",36,17]];
       case "ir":return [["out",-12,15],["vcc",0,15],["gnd",12,15]];
       case "battery":return [["plus",-12,-30],["minus",12,-30]];
       case "bread":{const a=[];for(let i=0;i<30;i++){const x=-180+i*col;for(let r=0;r<10;r++)a.push(["abcdefghij"[r]+(i+1),x,r<5?-46+r*9:11+(r-5)*9]);for(const [k,y] of [["p",-68],["n",-58],["q",58],["m",68]])a.push([k+(i+1),x,y]);}return a;}
@@ -56,6 +57,7 @@
     if(k==="ultrasonic")return R(-31,-19,62,34,"#356a92",4)+C(-16,-3,12,"#abb9c0")+C(16,-3,12,"#abb9c0")+C(-16,-3,7,"#465762")+C(16,-3,7,"#465762")+T(0,12,"HC-SR04","#d8e7ed",7);
     if(k==="bumper")return R(-20,-14,40,27,"#b0b8b9",4)+R(-17,-15,34,6,"#e1a44e",2)+C(0,1,7,"#40525e");
     if(k==="lineSensor")return R(-35,-17,70,31,"#2e765d",4)+[-22,0,22].map(x=>C(x,-3,7,"#1c2d36")+C(x,-3,3,"#94b4bc")).join("")+T(0,11,"L · C · R","#dcf1df",7);
+    if(k==="lineArray")return R(-49,-18,98,33,"#27674f",4)+[-36,-18,0,18,36].map(x=>R(x-5,-13,10,12,"#17282e",2)+C(x,-7,3,"#a1bac0")).join("")+T(0,10,"QTR · 5","#dcf1df",8);
     if(k==="ir")return R(-21,-16,42,29,"#387764",4)+C(-9,-5,7,"#25343d")+C(9,-5,7,"#526b77")+T(0,10,"IR","#d4e9de",8);
     if(k==="table"){
       let a=R(-310,-149,620,304,"#513b2c",15)+R(-310,-155,620,300,"#9a704d",15,'stroke="#c49a6b" stroke-width="2"');
@@ -165,7 +167,7 @@ void loop() {
     draw();inspect();$("designHint").textContent="Motor örneği yüklendi. Çalıştır’a bas, görüş sensörünü seçip hedef durumunu değiştir.";
   }
   function seedVehicle(profile="square"){
-    if(!["square","distance","bumper","line","sumo","maze"].includes(profile))profile="square";
+    if(!["square","distance","bumper","line","line5","sumo","maze"].includes(profile))profile="square";
     parts=[];wires=[];next=1;setSelection([]);pending=null;tool="select";
     add("table",500,250);
     const u=add("nano",250,245),d=add("driver",460,235),b=add("battery",460,355);
@@ -198,9 +200,15 @@ void loop() {
       const s=add("lineSensor",565,300);
       for(const [a,c] of [["D2","l"],["D3","c"],["D4","r"],["5V","vcc"],["GND","gnd"]])wire(pinKey(u,a),pinKey(s,c));
     }
+    if(profile==="line5"){
+      const s=add("lineArray",565,250);
+      for(const [a,c] of [["A0","s1"],["A1","s2"],["A2","s3"],["A3","s4"],["A4","s5"],["5V","vcc"],["GND","gnd"]])wire(pinKey(u,a),pinKey(s,c));
+    }
     if(profile==="sumo"){
       // Keep the two sensor modules separate on the chassis.
       const s=parts.find(p=>p.kind==="ultrasonic");if(s){s.x=565;s.y=175;}
+      const ir=add("ir",565,345);
+      for(const [a,c] of [["A0","out"],["5V","vcc"],["GND","gnd"]])wire(pinKey(u,a),pinKey(ir,c));
     }
     if(typeof reset==="function")reset();
     $("code").value=`// İki motorlu araç · kare parkur
@@ -452,6 +460,9 @@ void loop() {
   window.designAnalog=pnum=>{
     const net=connections();
     for(const p of parts){
+      if(p.kind==="lineArray")for(let i=0;i<5;i++){
+        if(net.pin(pinKey(p,"s"+(i+1)))==="A"+(pnum-14))return window.trackArrayReflect?.(i)??1023;
+      }
       const output=p.kind==="pot"?"out":p.kind==="ldr"?"a":p.kind==="vision"?"x":null;
       if(output&&net.pin(pinKey(p,output))==="A"+(pnum-14))return p.value;
       if(p.kind==="ir"&&net.pin(pinKey(p,"out"))==="A"+(pnum-14))return Math.round(1023*(1-Math.min(200,window.trackDistance?.()??200)/200));
@@ -667,7 +678,7 @@ void loop() {
   });
   svg.addEventListener("keydown",e=>{if(e.key==="Delete"||e.key==="Backspace"){e.preventDefault();remove();}});
   $("saveDesign").onclick=()=>{
-    const data={version:1,parts,wires,vehicle,walls:window.getTrackWalls?.()||[],terrain:window.getTerrain?.(),terrainTypes:window.getTerrainTypes?.(),opponent:window.getOpponent?.(),sketch:$("code").value};
+    const data={version:1,parts,wires,vehicle,arena:window.getTrackArena?.(),walls:window.getTrackWalls?.()||[],terrain:window.getTerrain?.(),terrainTypes:window.getTerrainTypes?.(),opponent:window.getOpponent?.(),sketch:$("code").value};
     const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
     const a=document.createElement("a");a.href=url;a.download="arduino-devre.json";a.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -687,8 +698,9 @@ void loop() {
       });
       if(data.wires.some(w=>!w||typeof w.a!=="string"||typeof w.b!=="string"))throw Error();
       parts=loaded;wires=[];for(const w of data.wires)wire(w.a,w.b);
-      vehicle=data.vehicle&&get(data.vehicle.left)?.kind==="motor"&&get(data.vehicle.right)?.kind==="motor"?{left:data.vehicle.left,right:data.vehicle.right,profile:["square","distance","bumper","line","sumo","maze"].includes(data.vehicle.profile)?data.vehicle.profile:"square"}:null;
+      vehicle=data.vehicle&&get(data.vehicle.left)?.kind==="motor"&&get(data.vehicle.right)?.kind==="motor"?{left:data.vehicle.left,right:data.vehicle.right,profile:["square","distance","bumper","line","line5","sumo","maze"].includes(data.vehicle.profile)?data.vehicle.profile:"square"}:null;
       window.setTrackWalls?.(data.walls||[]);
+      window.setTrackArena?.(data.arena??(vehicle?.profile==="maze"?"maze":"free"));
       window.setTerrain?.(data.terrain||[],data.opponent,data.terrainTypes);
       next=Math.max(0,...ids)+1;setSelection([]);pending=null;tool="select";
       if(typeof reset==="function")reset();

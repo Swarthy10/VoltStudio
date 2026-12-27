@@ -1,7 +1,7 @@
 "use strict";
 (() => {
   let pose={x:230,y:75,angle:0},last=null,trail=[],walls=[],history=[],mode="drive",draft=null;
-  let terrain=new Map(),opponent=null,opponentStart=null,painting=false,contact=false;
+  let terrain=new Map(),opponent=null,opponentStart=null,painting=false,contact=false,mazeArena=false;
   let customTypes=[];
   const cell=8,cols=80,rows=43,groundTypes=["floor","line","ring","border","outside"];
   const groundColors={line:"#202a30",ring:"#38434b",border:"#f6f6ef",outside:"#8e9ca4"};
@@ -54,7 +54,7 @@
     if(opponent)el.setAttribute("transform",`translate(${opponent.x} ${opponent.y})`);
   }
   function remember(){
-    history.push({walls:walls.map(w=>({...w})),terrain:new Map(terrain),opponent:opponentStart?{...opponentStart}:null});
+    history.push({walls:walls.map(w=>({...w})),terrain:new Map(terrain),opponent:opponentStart?{...opponentStart}:null,mazeArena});
     if(history.length>60)history.shift();
   }
   function terrainAt(x,y){
@@ -83,19 +83,41 @@
     opponentStart=other&&Number.isFinite(other.x)&&Number.isFinite(other.y)?{x:clamp(other.x,35,605),y:clamp(other.y,35,305)}:null;
     opponent=opponentStart?{...opponentStart}:null;history=[];paintWalls();
   };
+  function makeMaze(randomized=false){
+    const line=(x1,y1,x2,y2)=>({x1,y1,x2,y2});
+    walls=[line(50,35,590,35),line(590,35,590,305),line(590,305,50,305),line(50,305,50,35),
+      line(140,35,140,215),line(230,125,230,305),line(320,35,320,215),line(410,125,410,305),line(500,35,500,215)];
+    if(randomized){
+      const width=6,height=3,visited=new Set([0]),stack=[0],passages=new Set();
+      const edge=(a,b)=>Math.min(a,b)+":"+Math.max(a,b);
+      while(stack.length){
+        const a=stack[stack.length-1],x=a%width,y=Math.floor(a/width);
+        const choices=[[x-1,y],[x+1,y],[x,y-1],[x,y+1]].filter(([cx,cy])=>cx>=0&&cx<width&&cy>=0&&cy<height&&!visited.has(cy*width+cx));
+        if(!choices.length){stack.pop();continue;}
+        const [cx,cy]=choices[Math.floor(Math.random()*choices.length)],b=cy*width+cx;
+        passages.add(edge(a,b));visited.add(b);stack.push(b);
+      }
+      walls=walls.slice(0,4);
+      for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+        const a=y*width+x,l=50+x*90,t=35+y*90;
+        if(x<width-1&&!passages.has(edge(a,a+1)))walls.push(line(l+90,t,l+90,t+90));
+        if(y<height-1&&!passages.has(edge(a,a+width)))walls.push(line(l,t+90,l+90,t+90));
+      }
+    }
+    terrain=new Map();opponentStart=null;opponent=null;mazeArena=true;
+    for(let cy=29;cy<37;cy++)for(let cx=65;cx<73;cx++)terrain.set(cy*cols+cx,"line");
+  }
+  window.getTrackArena=()=>mazeArena?"maze":"free";
+  window.setTrackArena=value=>{mazeArena=value==="maze";};
   window.applyTrackPreset=profile=>{
     walls=[];terrain=new Map();opponentStart=null;opponent=null;history=[];contact=false;
+    mazeArena=false;
     if(profile==="distance"||profile==="bumper")walls=[{x1:410,y1:25,x2:410,y2:315}];
-    if(profile==="maze"){
-      const line=(x1,y1,x2,y2)=>({x1,y1,x2,y2});
-      walls=[line(50,35,590,35),line(590,35,590,305),line(590,305,50,305),line(50,305,50,35),
-        line(140,35,140,215),line(230,125,230,305),line(320,35,320,215),line(410,125,410,305),line(500,35,500,215)];
-      for(let cy=29;cy<37;cy++)for(let cx=65;cx<73;cx++)terrain.set(cy*cols+cx,"line");
-    }
-    if(profile==="line"||profile==="sumo"){
+    if(profile==="maze")makeMaze();
+    if(profile==="line"||profile==="line5"||profile==="sumo"){
       for(let cy=2;cy<rows-2;cy++)for(let cx=2;cx<cols-2;cx++){
         const x=cx*cell+4,y=cy*cell+4,i=cy*cols+cx;
-        if(profile==="line"){
+        if(profile==="line"||profile==="line5"){
           const qx=Math.abs(x-320)-155,qy=Math.abs(y-170)-50;
           const sdf=Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-45;
           if(Math.abs(sdf)<8)terrain.set(i,"line");
@@ -115,6 +137,14 @@
   window.trackReflect=i=>{
     const p=localPoint(24,[-12,0,12][i]||0),type=terrainAt(p.x,p.y);
     return type==="line"||type==="ring"?0:1;
+  };
+  window.trackArrayReflect=i=>{
+    let sum=0;
+    for(const offset of [-3,-1,1,3]){
+      const p=localPoint(24,[-16,-8,0,8,16][i]+offset),type=terrainAt(p.x,p.y);
+      sum+=type==="line"||type==="ring"?0:1023;
+    }
+    return Math.round(sum/4);
   };
   window.trackDistance=(direction="front")=>{
     for(let d=0;d<=200;d+=2){
@@ -184,7 +214,14 @@
       const d=Math.hypot(cx*cell+4-320,cy*cell+4-170);
       terrain.set(cy*cols+cx,d<120?"ring":d<130?"border":"outside");
     }opponentStart={x:420,y:170};opponent={...opponentStart};paintWalls();setMode("drive");};
-  $("trackUndo").onclick=()=>{if(history.length){const prev=history.pop();walls=prev.walls;terrain=prev.terrain;opponentStart=prev.opponent;opponent=opponentStart?{...opponentStart}:null;paintWalls();}};
+  function loadMazeArena(randomized){
+    remember();makeMaze(randomized);paintWalls();setMode("drive");
+    if(typeof reset==="function")reset();else window.resetVehicle();
+    $("trackHint").textContent="Labirent hazır · Kodunu Çalıştır ile başlat. Duvarları düzenleyebilirsin.";
+  }
+  $("mazeTerrain").onclick=()=>loadMazeArena(false);
+  $("mazeRandom").onclick=()=>loadMazeArena(true);
+  $("trackUndo").onclick=()=>{if(history.length){const prev=history.pop();walls=prev.walls;terrain=prev.terrain;mazeArena=prev.mazeArena;opponentStart=prev.opponent;opponent=opponentStart?{...opponentStart}:null;paintWalls();}};
   $("trackClear").onclick=()=>{if(walls.length){remember();walls=[];paintWalls();}};
   surface.addEventListener("pointerdown",e=>{
     if(mode==="drive"||e.button!==0)return;
@@ -229,6 +266,7 @@
     if(profile==="line"||profile==="sumo")for(let i=0;i<3;i++){
       marks+=`<circle cx="18" cy="${[-10,0,10][i]}" r="3.2" fill="${window.trackReflect(i)?"#f4e1a0":"#14232c"}" stroke="#e0e8eb" stroke-width="1"/>`;
     }
+    if(profile==="line5")for(let i=0;i<5;i++)marks+=`<circle cx="18" cy="${[-16,-8,0,8,16][i]}" r="2.6" fill="rgb(${Math.round(255*window.trackArrayReflect(i)/1023)},170,120)" stroke="#e0e8eb" stroke-width="1"/>`;
     if(profile==="distance"||profile==="sumo"||profile==="maze")marks+='<circle cx="15" cy="-5" r="2.8" fill="#b8cdd6"/><circle cx="15" cy="5" r="2.8" fill="#b8cdd6"/>';
     if(profile==="maze")marks+='<rect x="-7" y="-19" width="14" height="4" rx="2" fill="#b8cdd6"/>';
     if(profile==="bumper")marks+='<rect x="18" y="-13" width="4" height="26" rx="2" fill="#e8ad59"/>';
@@ -236,7 +274,7 @@
     path.setAttribute("d",trail.length?trail.map((p,i)=>`${i?"L":"M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" "):"");
   }
   window.resetVehicle=()=>{
-    pose=window.vehicleDrive?.profile==="maze"?{x:95,y:80,angle:0}:window.vehicleDrive?.profile==="sumo"?{x:250,y:170,angle:0}:{x:230,y:75,angle:0};
+    pose=mazeArena?{x:95,y:80,angle:0}:window.vehicleDrive?.profile==="sumo"?{x:250,y:170,angle:0}:{x:230,y:75,angle:0};
     last=null;contact=false;window.trackContact=false;opponent=opponentStart?{...opponentStart}:null;paintOpponent();trail=[{x:pose.x,y:pose.y}];
     status(window.vehicleDrive?"Hazır":"Araç bekleniyor");
     info.textContent=window.vehicleDrive?"Konum başlangıçta.":"Araç örneğini yükleyerek başla.";
@@ -267,7 +305,7 @@
     if(!prev||Math.hypot(x-prev.x,y-prev.y)>1.5){trail.push({x,y});if(trail.length>1600)trail.shift();}
     const goalReached=drive.profile==="maze"&&left===0&&right===0&&window.trackReflect(1)===0;
     status(goalReached?"Hedefe ulaştı":hit?"Duvara çarptı":edge?"Parkur sınırı":Math.abs(left)+Math.abs(right)>0?"Hareket ediyor":"Motorlar durdu",!blocked&&(Math.abs(left)+Math.abs(right)>0));
-    const sensor=drive.profile==="line"?` · Sensör ${[0,1,2].map(i=>window.trackReflect(i)).join("")}`:
+    const sensor=drive.profile==="line5"?` · Sensörler ${[0,1,2,3,4].map(i=>window.trackArrayReflect(i)).join(" / ")}`:drive.profile==="line"?` · Sensör ${[0,1,2].map(i=>window.trackReflect(i)).join("")}`:
       drive.profile==="maze"?` · Ön ${window.trackDistance()} cm · Sol ${window.trackDistance("left")} cm`:
       drive.profile==="sumo"||drive.profile==="distance"?` · Mesafe ${window.trackDistance()} cm`:
       drive.profile==="bumper"?` · Temas ${contact?"var":"yok"}`:"";
@@ -282,6 +320,17 @@
   $("vehicleStop").onclick=()=>{if(running)stop();window.pauseVehicle();};
   $("vehicleResume").onclick=()=>{setMode("drive");resumeSimulation();};
   $("vehicleReset").onclick=()=>window.resetVehicle();
+  const setupDescriptions={
+    square:"İki motor ve motor sürücüsüyle temel sürüş örneği.",
+    distance:"Ön mesafe sensörü duvarı algıladığında araç döner.",
+    bumper:"Temas sensörü duvara çarpınca aracı döndürür.",
+    line:"Üç çizgi sensörüyle PD tabanlı çizgi takibi.",
+    line5:"Beş analog çizgi sensörüyle ağırlıklı PD kontrolü. Kodda baseSpeed, kp ve kd değerlerini ayarlayabilirsin.",
+    sumo:"Sınır sensörleri, ultrasonik ve IR yakınlık sensörüyle rakibi algılar ve sınırdan geri döner.",
+    maze:"Ön ve sol mesafe sensörleriyle sol duvarı takip eder. Çizgi sensörü hedef şeridinde aracı durdurur. Dönüş süreleri koddan ayarlanabilir."
+  };
+  function describeSetup(){$("setupDetails").textContent=setupDescriptions[$("setupSelect").value]||"";}
+  $("setupSelect").onchange=describeSetup;describeSetup();
   $("loadSetup").onclick=()=>{
     window.loadVehicleSetup($("setupSelect").value||"square");setMode("drive");$("run").click();
   };

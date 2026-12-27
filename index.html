@@ -2,7 +2,7 @@
 <html lang="tr">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VoltStudio</title>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("voltstudio-theme")==="light"?"light":"dark"}catch{document.documentElement.dataset.theme="dark"}</script>
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="designer.css?v=2"><link rel="stylesheet" href="connection-list.css?v=5"><link rel="stylesheet" href="theme.css?v=1"><link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="typography.css?v=1"><link rel="stylesheet" href="editor-files.css?v=1"></head>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="designer.css?v=3"><link rel="stylesheet" href="connection-list.css?v=5"><link rel="stylesheet" href="theme.css?v=1"><link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="typography.css?v=1"><link rel="stylesheet" href="editor-files.css?v=1"></head>
 <body>
 <header><div class="brand"><span class="mark">∞</span><div><strong>VoltStudio</strong><small>Tarayıcı simülatörü</small></div></div>
 <div class="headeractions"><span class="badge"><i></i> Yerel çalışma alanı</span>
@@ -16,14 +16,15 @@
 <div class="panelhead"><div><span class="symbol">▣</span> Araç parkuru</div><span class="status" id="vehicleStatus">Araç bekleniyor</span></div>
 <div class="setupbar"><label for="setupSelect"><strong>Hazır setuplar</strong></label><select id="setupSelect">
 <optgroup label="Genel araçlar"><option value="square">Kare parkur</option><option value="distance">Duvar algılayınca dönen</option><option value="bumper">Duvara çarpınca dönen</option></optgroup>
-<optgroup label="Çizgi izleyen robot"><option value="line">3 sensörlü çizgi izleyen</option></optgroup>
+<optgroup label="Çizgi izleyen robot"><option value="line">3 sensörlü çizgi izleyen</option><option value="line5">5 analog sensörlü çizgi izleyen</option></optgroup>
 <optgroup label="Sumo robot"><option value="sumo">Kenar algılayan sumo</option></optgroup>
 <optgroup label="Labirent robot"><option value="maze">Sol duvarı takip eden labirent robotu</option></optgroup>
 </select><button id="loadSetup" class="primary">Yükle ve çalıştır</button><small>Kod, devre ve uygun zemin yüklenir. Labirentte siyah şerit hedeftir.</small></div>
+<p id="setupDetails" class="setupdetails" aria-live="polite"></p>
 <div class="tracktools"><button id="trackDrive" class="toolactive">↗ Sürüş</button><button id="trackWall">╱ Duvar çiz</button><button id="trackErase">◇ Silgi</button><button id="trackUndo">↶ Geri al</button><button id="trackClear">Duvarları temizle</button><span id="trackHint">Duvar çizmek için aracı seç.</span></div>
 <div class="terrainbar"><label>Zemin <select id="terrainType"><option value="floor">Açık zemin</option><option value="line">Siyah çizgi</option><option value="ring">Sumo iç alanı</option><option value="border">Beyaz sınır</option><option value="outside">Dış alan</option></select></label>
 <button id="terrainPaint">▧ Zemin boya</button><label>Fırça <input id="brushSize" type="range" min="8" max="40" step="4" value="12"></label>
-<button id="lineTerrain">Çizgi parkuru</button><button id="sumoTerrain">Sumo ringi</button><button id="moveOpponent">Rakibi taşı</button><button id="newTerrain">+ Zemin türü</button></div>
+<button id="lineTerrain">Çizgi parkuru</button><button id="sumoTerrain">Sumo ringi</button><button id="mazeTerrain">Labirent parkuru</button><button id="mazeRandom">Yeni labirent</button><button id="moveOpponent">Rakibi taşı</button><button id="newTerrain">+ Zemin türü</button></div>
 <div id="terrainForm" class="terrainform" hidden><label>Ad <input id="terrainName" maxlength="24" value="Özel zemin"></label><label>Renk <input id="terrainColor" type="color" value="#729baf"></label><label>Sensör davranışı <select id="terrainBehavior"><option value="floor">Açık</option><option value="line">Siyah çizgi</option><option value="border">Beyaz sınır</option><option value="outside">Dış alan</option></select></label><button id="addTerrain">Ekle</button><button id="cancelTerrain">Kapat</button></div>
 <div class="vehicleview"><svg id="vehicleSvg" viewBox="0 0 640 340" role="img" aria-label="Aracın üstten görünümü ve hareket izi">
 <defs><pattern id="trackGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#253b46" stroke-width="1"/></pattern></defs>
@@ -97,7 +98,7 @@
 </details>
 </div></div></section><details class="reference"><summary>Sabit bağlantı örneği</summary><section class="panel parts"><div class="panelhead"><div><span class="symbol">▦</span> Breadboard ve bileşenler</div><span class="badge">Sabit bağlantılar</span></div><div class="partsview"><svg id="breadboard" viewBox="0 0 900 310" role="img" aria-label="Potansiyometre ve LED bağlantılarını gösteren breadboard"></svg></div><div class="partcontrols"><label class="sliderrow"><span>Potansiyometre <small>A0 · <b id="potValue">512</b> / 1023</small></span><input id="pot" type="range" min="0" max="1023" value="512"></label><label>LED pini <select id="ledPin" aria-label="Harici LED pini"></select></label><span id="ledState" class="status">LED sönük</span></div><p class="wiringnote">Potansiyometre uçları 5V, A0 ve GND. LED, seçilen pine 220 Ω direnç üzerinden bağlanır.</p></section></details><section class="panel serial"><div class="panelhead"><div><span class="symbol">›_</span> Seri monitör</div><button id="clear">Temizle</button></div><pre id="output" aria-live="polite">Simülasyon çıktısı burada görünecek.</pre></section>
 <footer>Temel Arduino komutları desteklenir. Gerçek donanım ve tam C++ derleyicisi içermez.</footer>
-</main><script src="simulator.js"></script><script src="app.js?v=2"></script><script src="components.js"></script><script src="setups.js?v=2"></script><script src="connection-list.js?v=3"></script><script src="designer.js?v=7"></script><script src="vehicle.js?v=2"></script><script src="assistant.js"></script>
+</main><script src="simulator.js"></script><script src="app.js?v=2"></script><script src="components.js"></script><script src="setups.js?v=3"></script><script src="connection-list.js?v=3"></script><script src="designer.js?v=8"></script><script src="vehicle.js?v=3"></script><script src="assistant.js"></script>
 <script src="theme.js?v=1"></script></body></html>
 
 

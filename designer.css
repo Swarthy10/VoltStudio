@@ -13,6 +13,8 @@
 
 .designcanvas svg{user-select:none;-webkit-user-select:none;overscroll-behavior:contain}
 .zoombar{flex-wrap:wrap}
+.setupdetails{padding:10px 18px;font-size:13px;border-bottom:1px solid #293b48}
+.setupdetails:empty{display:none}
 @media (max-width:760px), (pointer:coarse){
   .designlayout{grid-template-columns:minmax(0,1fr)}
   .palette{min-width:0;padding:10px;border-right:0;border-bottom:1px solid #293b48}
