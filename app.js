@@ -114,16 +114,32 @@ for(let i=0;i<14;i++){const x=110+i*17;rect("headers",x,204,13,16,"#263b43");rec
 for(let i=0;i<13;i++){rect("chipPins",159+i*10,126,4,5,"#aebbc0");rect("chipPins",159+i*10,167,4,5,"#aebbc0");}
 
 $("openFile").onclick=()=>$("fileInput").click();
-$("fileInput").onchange=async()=>{
-  const file=$("fileInput").files[0];if(!file)return;
-  try{const source=await file.text();reset();$("code").value=source;lines();}
+async function openSketchFile(file){
+  if(!file)return;
+  try{const source=await file.text();reset();$("code").value=source;$("sketchName").value=file.name;lines();}
   catch(e){status("Dosya açılamadı","error");}
+}
+$("fileInput").onchange=async()=>{
+  try{await openSketchFile($("fileInput").files[0]);}
   finally{$("fileInput").value="";}
 };
+function sketchDownloadName(value){
+  let name=String(value||"").trim().replace(/[<>:"/\\|?*\x00-\x1f]/g,"_").replace(/[. ]+$/g,"");
+  if(!name||/^\.+$/.test(name))name="sketch";
+  if(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name))name="_"+name;
+  if(!/\.[a-z0-9]{1,10}$/i.test(name))name+=".ino";
+  return name;
+}
 $("saveFile").onclick=()=>{
+  const name=sketchDownloadName($("sketchName").value);$("sketchName").value=name;
   const url=URL.createObjectURL(new Blob([$("code").value],{type:"text/plain;charset=utf-8"}));
-  const a=document.createElement("a");a.href=url;a.download="sketch.ino";a.click();
+  const a=document.createElement("a");a.href=url;a.download=name;a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$("codeDrop").ondragover=e=>{if(e.dataTransfer?.types?.includes("Files")){e.preventDefault();e.dataTransfer.dropEffect="copy";}};
+$("codeDrop").ondrop=async e=>{
+  if(!e.dataTransfer?.files?.length)return;
+  e.preventDefault();await openSketchFile(e.dataTransfer.files[0]);
 };
 
 

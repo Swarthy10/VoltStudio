@@ -1,0 +1,6 @@
+.filebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.filebar input{font:inherit;color:#c6e8e5;background:#162733;border:1px solid #354957;border-radius:6px;padding:7px 10px;min-width:0;width:min(210px,100%)}
+.filebar input:focus{outline:2px solid #39b9bb;outline-offset:1px}
+html[data-theme="light"] .filebar input{background:#f7fafb;color:#24404b;border-color:#c4d5de}
+.editor .toolbar{flex-wrap:wrap}
+@media(max-width:760px){.filebar input{min-height:40px;font-size:16px}.editor .toolbar button{min-height:44px}}
