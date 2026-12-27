@@ -11,7 +11,10 @@
     motor:["DC motor",64,48], vision:["Görüş sensörü",66,54], battery:["DC besleme",44,64],
     tb:["TB6612FNG sürücü",148,116], wheel:["Tekerlek",52,52], table:["Masa",620,310],
     ultrasonic:["HC-SR04 mesafe",64,40], bumper:["Temas sensörü",42,32],
-    lineSensor:["3’lü çizgi sensörü",72,36], lineArray:["5’li analog çizgi sensörü",100,38], ir:["IR mesafe sensörü",44,34]
+    lineSensor:["3’lü çizgi sensörü",72,36], lineArray:["5’li analog çizgi sensörü",100,38], ir:["IR mesafe sensörü",44,34],
+    visionXY:["Nesne takip kamerası",74,58], visionColor:["Renk algılama sensörü",60,46], visionLine:["Çizgi görüş sensörü",68,48],
+    irDigital:["Dijital IR yakınlık",48,36], irSharp:["Analog IR mesafe",54,42],
+    lineArray8:["8’li analog çizgi sensörü",150,42], drv:["DRV8833 sürücü",138,112], l9110:["L9110S sürücü",138,112]
   };
   let parts=[], wires=[], next=1, selected=null, selectedWire=null, tool="select", pending=null, drag=null, ghost=null, netCache=null;
   let selection=new Set(), marquee=null, pan=null, vehicle=null;
@@ -28,19 +31,27 @@
   const nanoPins=Array.from({length:14},(_,i)=>["D"+i,36,-78+i*11]).concat(Array.from({length:8},(_,i)=>["A"+i,-36,-68+i*12]),[["5V",-36,36],["GND",-36,50]]);
   const driverPins=[["ENA",-59,-38],["IN1",-59,-22],["IN2",-59,-6],["IN3",-59,10],["IN4",-59,26],["ENB",-59,42],["OUT1",59,-34],["OUT2",59,-12],["OUT3",59,10],["OUT4",59,32],["VM",0,49],["GND",25,49]];
   const tbPins=driverPins.concat([["STBY",-42,49],["VCC",-20,49]]);
+  const dualInputPins=driverPins.filter(([n])=>n!=="ENA"&&n!=="ENB");
+  const driverAliases={drv:{IN1:"AIN1",IN2:"AIN2",IN3:"BIN1",IN4:"BIN2",OUT1:"AOUT1",OUT2:"AOUT2",OUT3:"BOUT1",OUT4:"BOUT2"},l9110:{IN1:"A-IA",IN2:"A-IB",IN3:"B-IA",IN4:"B-IB",OUT1:"OA1",OUT2:"OA2",OUT3:"OB1",OUT4:"OB2",VM:"VCC"}};
   function terminals(p){
     switch(p.kind){
       case "uno":return boardPins;
       case "nano":return nanoPins;
       case "driver":return driverPins;
       case "tb":return tbPins;
+      case "drv":case "l9110":return dualInputPins.map(([n,x,y])=>[driverAliases[p.kind][n]||n,x,y]);
       case "motor":return [["a",-20,20],["b",20,20]];
       case "vision":return [["det",-24,25],["x",-8,25],["vcc",8,25],["gnd",24,25]];
+      case "visionXY":return [["det",-30,27],["x",-15,27],["y",0,27],["vcc",15,27],["gnd",30,27]];
+      case "visionColor":return [["r",-24,21],["g",-12,21],["b",0,21],["vcc",12,21],["gnd",24,21]];
+      case "visionLine":return [["det",-24,22],["x",-8,22],["vcc",8,22],["gnd",24,22]];
       case "ultrasonic":return [["vcc",-24,18],["trig",-8,18],["echo",8,18],["gnd",24,18]];
       case "bumper":return [["a",-12,15],["b",12,15]];
       case "lineSensor":return [["l",-24,16],["c",-12,16],["r",0,16],["vcc",12,16],["gnd",24,16]];
       case "lineArray":return [["s1",-36,17],["s2",-24,17],["s3",-12,17],["s4",0,17],["s5",12,17],["vcc",24,17],["gnd",36,17]];
+      case "lineArray8":return Array.from({length:8},(_,i)=>["s"+(i+1),-60+i*15,19]).concat([["vcc",60,19],["gnd",72,19]]);
       case "ir":return [["out",-12,15],["vcc",0,15],["gnd",12,15]];
+      case "irDigital":case "irSharp":return [["out",-12,15],["vcc",0,15],["gnd",12,15]];
       case "battery":return [["plus",-12,-30],["minus",12,-30]];
       case "bread":{const a=[];for(let i=0;i<30;i++){const x=-180+i*col;for(let r=0;r<10;r++)a.push(["abcdefghij"[r]+(i+1),x,r<5?-46+r*9:11+(r-5)*9]);for(const [k,y] of [["p",-68],["n",-58],["q",58],["m",68]])a.push([k+(i+1),x,y]);}return a;}
       case "pot":return [["vcc",-col,20],["out",0,20],["gnd",col,20]];
@@ -51,13 +62,20 @@
       case "servo":return [["sig",-col,22],["vcc",0,22],["gnd",col,22]];
     }return [];
   }
-  const pinKey=(p,n)=>p.id+":"+n;
+  const pinKey=(p,n)=>p.id+":"+(driverAliases[p.kind]?.[n]||n);
   function art(p){
     const k=p.kind;
     if(k==="ultrasonic")return R(-31,-19,62,34,"#356a92",4)+C(-16,-3,12,"#abb9c0")+C(16,-3,12,"#abb9c0")+C(-16,-3,7,"#465762")+C(16,-3,7,"#465762")+T(0,12,"HC-SR04","#d8e7ed",7);
     if(k==="bumper")return R(-20,-14,40,27,"#b0b8b9",4)+R(-17,-15,34,6,"#e1a44e",2)+C(0,1,7,"#40525e");
     if(k==="lineSensor")return R(-35,-17,70,31,"#2e765d",4)+[-22,0,22].map(x=>C(x,-3,7,"#1c2d36")+C(x,-3,3,"#94b4bc")).join("")+T(0,11,"L · C · R","#dcf1df",7);
     if(k==="lineArray")return R(-49,-18,98,33,"#27674f",4)+[-36,-18,0,18,36].map(x=>R(x-5,-13,10,12,"#17282e",2)+C(x,-7,3,"#a1bac0")).join("")+T(0,10,"QTR · 5","#dcf1df",8);
+    if(k==="lineArray8")return R(-74,-20,148,37,"#286b54",4)+Array.from({length:8},(_,i)=>{const x=-61+i*17;return R(x-5,-15,10,14,"#18292f",2)+C(x,-8,3,"#a1bac0");}).join("")+T(0,12,"ÇİZGİ · 8","#dcf1df",8);
+    if(k==="visionXY"||k==="visionLine"){
+      const w=k==="visionXY"?36:33;
+      return R(-w,-23,w*2,40,k==="visionXY"?"#3d5278":"#396c65",6)+C(0,-5,15,"#17252f")+C(0,-5,10,"#367396",`data-camera="${p.id}"`)+C(-3,-8,3,"#a9d4e5")+T(0,14,k==="visionXY"?"XY CAM":"LINE CAM","#e1f1f3",7);
+    }
+    if(k==="visionColor")return R(-29,-22,58,39,"#326e68",5)+R(-13,-15,26,24,"#202e38",3)+["#df6258","#63c37a","#599add"].map((c,i)=>C(-8+i*8,-3,3,c)).join("")+T(0,14,"RGB","#e1f1f3",8);
+    if(k==="irDigital"||k==="irSharp")return R(-23,-17,46,31,k==="irDigital"?"#357361":"#3b6386",4)+C(-10,-4,8,"#202c36")+C(10,-4,8,"#283e4b")+T(0,12,k==="irDigital"?"IR DO":"IR AO","#e0edf1",7);
     if(k==="ir")return R(-21,-16,42,29,"#387764",4)+C(-9,-5,7,"#25343d")+C(9,-5,7,"#526b77")+T(0,10,"IR","#d4e9de",8);
     if(k==="table"){
       let a=R(-310,-149,620,304,"#513b2c",15)+R(-310,-155,620,300,"#9a704d",15,'stroke="#c49a6b" stroke-width="2"');
@@ -77,12 +95,13 @@
       for(const [n,x,y] of nanoPins)a+=C(x,y,3,"#28363e")+T(x>0?23:-23,y+3,n,"#e0ffff",7);
       return a;
     }
-    if(k==="driver"||k==="tb"){
-      let a=R(-72,-57,144,114,k==="tb"?"#69458b":"#a33d37",7,'stroke="#db7163"')+R(-30,-35,60,69,"#25343b",3);
+    if(k==="driver"||k==="tb"||k==="drv"||k==="l9110"){
+      let a=R(-72,-57,144,114,k==="tb"?"#69458b":k==="drv"?"#426b85":k==="l9110"?"#42755c":"#a33d37",7,'stroke="#839da5"')+R(-30,-35,60,69,"#25343b",3);
       for(let i=0;i<7;i++)a+=R(-26+i*8,-32,4,63,"#52646b",1);
-      a+=T(0,-41,k==="tb"?"TB6612":"L298N","#ffe9d6",10);
+      a+=T(0,-41,k==="tb"?"TB6612":k==="drv"?"DRV8833":k==="l9110"?"L9110S":"L298N","#ffe9d6",10);
       const aliases={ENA:"PWMA",IN1:"AIN1",IN2:"AIN2",IN3:"BIN1",IN4:"BIN2",ENB:"PWMB",OUT1:"AO1",OUT2:"AO2",OUT3:"BO1",OUT4:"BO2"};
-      for(const [n,x,y] of k==="tb"?tbPins:driverPins)a+=C(x,y,3.5,"#d5b86d")+T(x< -50?-43:x>50?43:x,y+3,k==="tb"?(aliases[n]||n):n,"#fff1dc",7);
+      const dualAliases=k==="drv"?{IN1:"AIN1",IN2:"AIN2",IN3:"BIN1",IN4:"BIN2",OUT1:"AOUT1",OUT2:"AOUT2",OUT3:"BOUT1",OUT4:"BOUT2"}:k==="l9110"?{IN1:"A-IA",IN2:"A-IB",IN3:"B-IA",IN4:"B-IB",OUT1:"OA1",OUT2:"OA2",OUT3:"OB1",OUT4:"OB2",VM:"VCC"}:{};
+      for(const [n,x,y] of k==="tb"?tbPins:k==="drv"||k==="l9110"?dualInputPins:driverPins)a+=C(x,y,3.5,"#d5b86d")+T(x< -50?-43:x>50?43:x,y+3,k==="tb"?(aliases[n]||n):(dualAliases[n]||n),"#fff1dc",7);
       return a;
     }
     if(k==="battery")return R(-21,-27,42,58,"#38546a",5)+R(-18,-23,36,13,"#d4a45e",2)+C(-12,-27,4,"#db6555")+C(12,-27,4,"#26343c")+T(0,9,"DC","#e2edf3",12)+T(0,21,"9V","#e2edf3",9);
@@ -167,17 +186,22 @@ void loop() {
     draw();inspect();$("designHint").textContent="Motor örneği yüklendi. Çalıştır’a bas, görüş sensörünü seçip hedef durumunu değiştir.";
   }
   function seedVehicle(profile="square"){
-    if(!["square","distance","bumper","line","line5","sumo","maze"].includes(profile))profile="square";
+    if(!["square","distance","bumper","line","line5","line8","sumo","maze","drv","l9110"].includes(profile))profile="square";
     parts=[];wires=[];next=1;setSelection([]);pending=null;tool="select";
     add("table",500,250);
-    const u=add("nano",250,245),d=add("driver",460,235),b=add("battery",460,355);
+    const u=add("nano",250,245),d=add(profile==="drv"||profile==="l9110"?profile:"driver",460,235),b=add("battery",460,355);
     const l=add("motor",665,145),r=add("motor",665,340);
     add("wheel",720,142,{motorId:l.id});add("wheel",720,337,{motorId:r.id});
     vehicle={left:l.id,right:r.id,profile};
-    for(const [a,c] of [
+    const controls=profile==="drv"||profile==="l9110"?[
+      [pinKey(u,"D5"),pinKey(d,"IN1")],[pinKey(u,"D9"),pinKey(d,"IN2")],
+      [pinKey(u,"D6"),pinKey(d,"IN3")],[pinKey(u,"D10"),pinKey(d,"IN4")]
+    ]:[
       [pinKey(u,"D5"),pinKey(d,"ENA")],[pinKey(u,"D7"),pinKey(d,"IN1")],
       [pinKey(u,"D8"),pinKey(d,"IN2")],[pinKey(u,"D6"),pinKey(d,"ENB")],
-      [pinKey(u,"D9"),pinKey(d,"IN3")],[pinKey(u,"D10"),pinKey(d,"IN4")],
+      [pinKey(u,"D9"),pinKey(d,"IN3")],[pinKey(u,"D10"),pinKey(d,"IN4")]
+    ];
+    for(const [a,c] of [...controls,
       [pinKey(d,"OUT1"),pinKey(l,"a")],[pinKey(d,"OUT2"),pinKey(l,"b")],
       [pinKey(d,"OUT3"),pinKey(r,"a")],[pinKey(d,"OUT4"),pinKey(r,"b")],
       [pinKey(b,"plus"),pinKey(d,"VM")],[pinKey(b,"minus"),pinKey(d,"GND")],
@@ -203,6 +227,11 @@ void loop() {
     if(profile==="line5"){
       const s=add("lineArray",565,250);
       for(const [a,c] of [["A0","s1"],["A1","s2"],["A2","s3"],["A3","s4"],["A4","s5"],["5V","vcc"],["GND","gnd"]])wire(pinKey(u,a),pinKey(s,c));
+    }
+    if(profile==="line8"){
+      const s=add("lineArray8",580,250);
+      for(let i=0;i<8;i++)wire(pinKey(u,"A"+i),pinKey(s,"s"+(i+1)));
+      wire(pinKey(u,"5V"),pinKey(s,"vcc"));wire(pinKey(u,"GND"),pinKey(s,"gnd"));
     }
     if(profile==="sumo"){
       // Keep the two sensor modules separate on the chassis.
@@ -266,6 +295,7 @@ void loop() {
         if(tool!=="wire"&&p.kind==="bread")continue;
         const active=pending===pinKey(p,n);
         s+=C(p.x+x,p.y+y,tool==="wire"?(p.kind==="bread"?3.8:5):2.8,active?"#fff192":tool==="wire"?"#58c8c8":"#b8c8cd",`data-terminal="${pinKey(p,n)}" stroke="#24343e" stroke-width="1"`);
+        if(tool==="wire"&&["visionXY","visionColor","visionLine","irDigital","irSharp","lineArray8","drv","l9110"].includes(p.kind))s+=T(p.x+x,p.y+y+10,n.toUpperCase(),"#b5c8d2",7);
       }
     }
     // Draw the selected connection above the circuit so it remains easy to see.
@@ -337,6 +367,34 @@ void loop() {
     if(selection.size>1){inspector.textContent=selection.size+" bileşen seçildi. Birlikte taşımak için sürükle.";return;}
     const p=get(selected);if(!p){inspector.textContent=selectedWire!==null?"Kablo seçildi. Sil ile kaldırabilirsin.":"Bir bileşen seçerek ayarlarını görüntüle.";return;}
     const title=document.createElement("strong");title.textContent=kinds[p.kind][0]+" #"+p.id;inspector.append(title);
+    function slider(label,min,max,value,change){
+      const row=document.createElement("label"),input=document.createElement("input"),out=document.createElement("b");
+      input.type="range";input.min=min;input.max=max;input.value=value;out.textContent=value;
+      row.append(label+" ",input,out);inspector.append(row);
+      input.oninput=()=>{const v=Number(input.value);out.textContent=v;change(v);};
+    }
+    function choice(label,items,value,change){
+      const row=document.createElement("label"),select=document.createElement("select");row.append(label+" ",select);
+      for(const [id,name] of items){const o=document.createElement("option");o.value=id;o.textContent=name;select.append(o);}
+      select.value=value;select.onchange=()=>change(select.value);inspector.append(row);
+    }
+    if(p.kind==="visionXY"||p.kind==="visionLine"){
+      if(p.kind==="visionLine")choice("Görüntü kaynağı",[["manual","Elle"],["auto","Arena"]],p.auto?"auto":"manual",v=>p.auto=v==="auto");
+      slider("Hedef X",0,1023,p.value,v=>p.value=v);
+      if(p.kind==="visionXY")slider("Hedef Y",0,1023,p.targetY??512,v=>p.targetY=v);
+      const b=document.createElement("button");b.textContent=p.pressed?"Hedef var · kapat":"Hedefi algıla";inspector.append(b);
+      b.onclick=()=>{p.pressed=!p.pressed;draw();inspect();};
+    }
+    if(p.kind==="visionColor"){
+      choice("Algılanan renk",[["red","Kırmızı"],["green","Yeşil"],["blue","Mavi"],["yellow","Sarı"],["white","Beyaz"],["black","Siyah"]],p.color||"red",v=>{p.color=v;});
+      slider("Parlaklık",0,1023,p.value,v=>p.value=v);
+    }
+    if(["ir","irDigital","irSharp"].includes(p.kind)){
+      choice("Mesafe kaynağı",[["auto","Arena"],["manual","Elle"]],p.auto===false?"manual":"auto",v=>{p.auto=v==="auto";});
+      slider("Elle mesafe (cm)",2,200,p.distance??50,v=>p.distance=v);
+      choice("Sensör yönü",[["front","Ön"],["left","Sol"],["right","Sağ"]],p.direction||"front",v=>p.direction=v);
+      if(p.kind==="irDigital")slider("Algılama eşiği (cm)",2,100,p.threshold??35,v=>p.threshold=v);
+    }
     if(p.kind==="pot"||p.kind==="ldr"||p.kind==="vision"){
       const label=document.createElement("label"),input=document.createElement("input"),out=document.createElement("b");
       input.type="range";input.min=0;input.max=1023;input.value=p.value;out.textContent=p.value;
@@ -375,7 +433,7 @@ void loop() {
       inspector.append(label);
     }
     const info=document.createElement("small");
-    info.textContent=["ultrasonic","bumper","lineSensor","ir"].includes(p.kind)
+    info.textContent=["ultrasonic","bumper","lineSensor","lineArray","lineArray8","ir","irDigital","irSharp","visionXY","visionLine","visionColor","drv","l9110"].includes(p.kind)
       ?"Uçlar · "+terminals(p).map(([n])=>n.toUpperCase()).join(" / ")
       :tool==="wire"?"Bağlantı uçlarını seç.":"Bağlantı için Kablo aracını kullan.";
     inspector.append(info);
@@ -385,7 +443,7 @@ void loop() {
     function signal(p,n){const pin=map.pin(pinKey(p,n));return pin&&pin[0]==="D"?(vals[Number(pin.slice(1))]||0):0;}
     function high(p,n){const pin=map.pin(pinKey(p,n));return pin==="5V"?255:signal(p,n);}
     const batteries=parts.filter(p=>p.kind==="battery");
-    const drivers=parts.filter(p=>p.kind==="driver"||p.kind==="tb");
+    const drivers=parts.filter(p=>["driver","tb","drv","l9110"].includes(p.kind));
     function powered(p){
       const vm=pinKey(p,"VM"),gnd=pinKey(p,"GND");
       const positive=map.pin(vm)==="5V"||batteries.some(b=>map.same(vm,pinKey(b,"plus")));
@@ -395,6 +453,7 @@ void loop() {
     function drive(p,ch){
       if(!powered(p))return 0;
       if(p.kind==="tb"&&(!high(p,"STBY")||!high(p,"VCC")))return 0;
+      if(p.kind==="drv"||p.kind==="l9110")return (high(p,ch===1?"IN1":"IN3")-high(p,ch===1?"IN2":"IN4"))/255;
       const enable=high(p,ch===1?"ENA":"ENB")/255;
       const a=!!high(p,ch===1?"IN1":"IN3"),b=!!high(p,ch===1?"IN2":"IN4");
       return (Number(a)-Number(b))*enable;
@@ -427,6 +486,9 @@ void loop() {
         const el=svg.querySelector(`[data-vision="${p.id}"]`);
         if(el)el.setAttribute("fill",p.pressed?"#40bfa6":"#315c83");
       }
+      if(p.kind==="visionXY"||p.kind==="visionLine"){
+        const el=svg.querySelector(`[data-camera="${p.id}"]`);if(el)el.setAttribute("fill",cameraTarget(p).found?"#40bfa6":"#367396");
+      }
     }
     window.vehicleDrive=vehicle?{left:motorSpeed(get(vehicle.left)),right:motorSpeed(get(vehicle.right)),profile:vehicle.profile||"square"}:null;
   }
@@ -457,21 +519,43 @@ void loop() {
     return netCache={pin:k=>pins.get(root(k)),same:(a,b)=>root(a)===root(b)};
   }
   window.renderDesign=updateLights;
+  function sensorDistance(p){
+    return p.auto===false?clamp(p.distance??50,2,200):(window.trackDistance?.(p.direction||"front")??200);
+  }
+  function cameraTarget(p){
+    if(p.kind==="visionLine"&&p.auto)return window.trackLineTarget?.()??{found:false,x:512};
+    return {found:p.pressed,x:p.value??512,y:p.targetY??512};
+  }
   window.designAnalog=pnum=>{
     const net=connections();
     for(const p of parts){
+      const analogPin=n=>net.pin(pinKey(p,n))==="A"+(pnum-14);
+      if(p.kind==="lineArray8")for(let i=0;i<8;i++)if(analogPin("s"+(i+1)))return window.trackArrayReflect8?.(i)??1023;
       if(p.kind==="lineArray")for(let i=0;i<5;i++){
-        if(net.pin(pinKey(p,"s"+(i+1)))==="A"+(pnum-14))return window.trackArrayReflect?.(i)??1023;
+        if(analogPin("s"+(i+1)))return window.trackArrayReflect?.(i)??1023;
+      }
+      if(p.kind==="visionXY"||p.kind==="visionLine"){
+        const target=cameraTarget(p);
+        if(analogPin("x"))return target.x??512;
+        if(p.kind==="visionXY"&&analogPin("y"))return target.y??512;
+      }
+      if(p.kind==="visionColor"){
+        const colors={red:[1023,0,0],green:[0,1023,0],blue:[0,0,1023],yellow:[1023,850,0],white:[1023,1023,1023],black:[0,0,0]};
+        const rgb=colors[p.color]||colors.red;
+        for(const [i,n] of ["r","g","b"].entries())if(analogPin(n))return Math.round(rgb[i]*p.value/1023);
       }
       const output=p.kind==="pot"?"out":p.kind==="ldr"?"a":p.kind==="vision"?"x":null;
       if(output&&net.pin(pinKey(p,output))==="A"+(pnum-14))return p.value;
-      if(p.kind==="ir"&&net.pin(pinKey(p,"out"))==="A"+(pnum-14))return Math.round(1023*(1-Math.min(200,window.trackDistance?.()??200)/200));
+      if(p.kind==="ir"&&analogPin("out"))return Math.round(1023*(1-sensorDistance(p)/200));
+      if(p.kind==="irSharp"&&analogPin("out"))return Math.round(8000/clamp(sensorDistance(p),10,80));
     }
   };
   window.designDigital=pnum=>{
     const net=connections();
     for(const p of parts)if(p.kind==="button"&&[net.pin(pinKey(p,"a")),net.pin(pinKey(p,"b"))].includes("D"+pnum))return p.pressed?0:1;
     for(const p of parts)if(p.kind==="vision"&&net.pin(pinKey(p,"det"))==="D"+pnum)return p.pressed?1:0;
+    for(const p of parts)if((p.kind==="visionXY"||p.kind==="visionLine")&&net.pin(pinKey(p,"det"))==="D"+pnum)return cameraTarget(p).found?1:0;
+    for(const p of parts)if(p.kind==="irDigital"&&net.pin(pinKey(p,"out"))==="D"+pnum)return sensorDistance(p)<(p.threshold??35)?0:1;
     for(const p of parts)if(p.kind==="bumper"&&[net.pin(pinKey(p,"a")),net.pin(pinKey(p,"b"))].includes("D"+pnum))return window.trackContact?0:1;
     for(const p of parts)if(p.kind==="lineSensor")for(const [i,n] of ["l","c","r"].entries()){
       if(net.pin(pinKey(p,n))==="D"+pnum)return window.trackReflect?.(i)??1;
@@ -535,6 +619,7 @@ void loop() {
   function place(kind,x,y){
     const [,w,h]=kinds[kind];const p=add(kind,clamp(x,w/2,1000-w/2),clamp(y,h/2,487-h/2));setSelection([p.id]);tool="select";pending=null;draw();inspect();
   }
+  const paletteButtons=[];
   for(const [kind,[name]] of Object.entries(kinds)){
     const b=document.createElement("button");b.className="paletteItem";b.type="button";
     b.innerHTML=`<svg viewBox="-90 -115 180 230" aria-hidden="true"><g></g></svg><span>${name}</span>`;
@@ -542,6 +627,7 @@ void loop() {
     const box=kinds[kind], scale=Math.min(150/box[1],190/box[2]);
     b.querySelector("g").innerHTML=`<g transform="scale(${scale})">${art(sample)}</g>`;
     palette.append(b);
+    paletteButtons.push({b,name,kind});
     const placeCenter=()=>place(kind,clamp(view.x+view.w/2,0,1000),clamp(view.y+view.h/2,0,500));
     b.addEventListener("click",e=>{if(e.detail===0)placeCenter();});
     b.addEventListener("pointerdown",e=>{
@@ -558,6 +644,11 @@ void loop() {
       b.addEventListener("pointermove",move);b.addEventListener("pointerup",end);b.addEventListener("pointercancel",cancel);
     });
   }
+  const normalizeSearch=s=>String(s).toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i");
+  $("paletteSearch").oninput=()=>{
+    const query=normalizeSearch($("paletteSearch").value.trim());
+    for(const {b,name,kind} of paletteButtons)b.hidden=!normalizeSearch(name+" "+kind).includes(query);
+  };
   svg.addEventListener("pointerdown",e=>{
     if(e.pointerType==="touch"){
       touches.set(e.pointerId,{x:e.clientX,y:e.clientY});svg.setPointerCapture(e.pointerId);
@@ -694,11 +785,12 @@ void loop() {
       const loaded=data.parts.map(p=>{
         if(!p||!Object.hasOwn(kinds,p.kind)||!Number.isSafeInteger(p.id)||p.id<1||p.id>1000000||ids.has(p.id)||!Number.isFinite(p.x)||!Number.isFinite(p.y))throw Error();
         ids.add(p.id);const [,w,h]=kinds[p.kind];
-        return {id:p.id,kind:p.kind,x:clamp(p.x,w/2,1000-w/2),y:clamp(p.y,h/2,485-h/2),value:clamp(Number.isFinite(p.value)?p.value:512,0,1023),pressed:p.pressed===true,direction:["front","left","right"].includes(p.direction)?p.direction:"front",motorId:Number.isSafeInteger(p.motorId)?p.motorId:null};
+        return {id:p.id,kind:p.kind,x:clamp(p.x,w/2,1000-w/2),y:clamp(p.y,h/2,485-h/2),value:clamp(Number.isFinite(p.value)?p.value:512,0,1023),pressed:p.pressed===true,direction:["front","left","right"].includes(p.direction)?p.direction:"front",motorId:Number.isSafeInteger(p.motorId)?p.motorId:null,
+          auto:typeof p.auto==="boolean"?p.auto:undefined,distance:clamp(Number.isFinite(p.distance)?p.distance:50,2,200),threshold:clamp(Number.isFinite(p.threshold)?p.threshold:35,2,100),targetY:clamp(Number.isFinite(p.targetY)?p.targetY:512,0,1023),color:["red","green","blue","yellow","white","black"].includes(p.color)?p.color:"red"};
       });
       if(data.wires.some(w=>!w||typeof w.a!=="string"||typeof w.b!=="string"))throw Error();
       parts=loaded;wires=[];for(const w of data.wires)wire(w.a,w.b);
-      vehicle=data.vehicle&&get(data.vehicle.left)?.kind==="motor"&&get(data.vehicle.right)?.kind==="motor"?{left:data.vehicle.left,right:data.vehicle.right,profile:["square","distance","bumper","line","line5","sumo","maze"].includes(data.vehicle.profile)?data.vehicle.profile:"square"}:null;
+      vehicle=data.vehicle&&get(data.vehicle.left)?.kind==="motor"&&get(data.vehicle.right)?.kind==="motor"?{left:data.vehicle.left,right:data.vehicle.right,profile:["square","distance","bumper","line","line5","line8","sumo","maze","drv","l9110"].includes(data.vehicle.profile)?data.vehicle.profile:"square"}:null;
       window.setTrackWalls?.(data.walls||[]);
       window.setTrackArena?.(data.arena??(vehicle?.profile==="maze"?"maze":"free"));
       window.setTerrain?.(data.terrain||[],data.opponent,data.terrainTypes);

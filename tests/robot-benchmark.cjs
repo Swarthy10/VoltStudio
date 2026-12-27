@@ -23,17 +23,17 @@ function lineError(p){
   const x=Math.abs(p.x-320)-155,y=Math.abs(p.y-170)-50;
   return Math.abs(Math.hypot(Math.max(x,0),Math.max(y,0))+Math.min(Math.max(x,y),0)-45);
 }
-for(const profile of ["line","line5","sumo"]){
+for(const profile of ["line","line5","line8","sumo"]){
   get("setupSelect").value=profile;get("loadSetup").click();
   let sum=0,onLine=0,outside=0,peak=0,travel=0,prev=pose();
   for(let i=0;i<3750;i++){
     step();const p=pose();travel+=Math.hypot(p.x-prev.x,p.y-prev.y);prev=p;
-    if(profile==="line"||profile==="line5"){const e=lineError(p);sum+=e;peak=Math.max(peak,e);if(e<12)onLine++;}
+    if(profile==="line"||profile==="line5"||profile==="line8"){const e=lineError(p);sum+=e;peak=Math.max(peak,e);if(e<12)onLine++;}
     else if(Math.hypot(p.x-320,p.y-170)>120)outside++;
   }
-  const result=profile==="line"||profile==="line5"?{meanError:+(sum/3750).toFixed(1),within12Pct:+(onLine/37.5).toFixed(1),peakError:+peak.toFixed(1),travel:+travel.toFixed(1)}
+  const result=profile==="line"||profile==="line5"||profile==="line8"?{meanError:+(sum/3750).toFixed(1),within12Pct:+(onLine/37.5).toFixed(1),peakError:+peak.toFixed(1),travel:+travel.toFixed(1)}
     :{outsidePct:+(outside/37.5).toFixed(1),opponent:get("opponentIcon").attrs.transform,travel:+travel.toFixed(1)};
-  if(profile==="line"||profile==="line5"){
+  if(profile==="line"||profile==="line5"||profile==="line8"){
     assert.ok(result.meanError<5,"Çizgi ortalama hatası yüksek");
     assert.ok(result.within12Pct>90,"Çizgi takibi zayıf");
   }else{

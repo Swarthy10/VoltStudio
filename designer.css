@@ -15,6 +15,9 @@
 .zoombar{flex-wrap:wrap}
 .setupdetails{padding:10px 18px;font-size:13px;border-bottom:1px solid #293b48}
 .setupdetails:empty{display:none}
+.palette input[type=search]{width:100%;min-width:0;padding:8px 10px;margin:0 0 10px;border:1px solid #354957;border-radius:7px;background:#162733;color:#dce7ee;font:inherit;font-size:13px}
+.paletteItem[hidden]{display:none}
+html[data-theme="light"] .palette input[type=search]{background:#f7fafb;color:#24404b;border-color:#c4d5de}
 @media (max-width:760px), (pointer:coarse){
   .designlayout{grid-template-columns:minmax(0,1fr)}
   .palette{min-width:0;padding:10px;border-right:0;border-bottom:1px solid #293b48}

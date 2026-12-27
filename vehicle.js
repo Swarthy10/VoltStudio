@@ -114,10 +114,10 @@
     mazeArena=false;
     if(profile==="distance"||profile==="bumper")walls=[{x1:410,y1:25,x2:410,y2:315}];
     if(profile==="maze")makeMaze();
-    if(profile==="line"||profile==="line5"||profile==="sumo"){
+    if(profile==="line"||profile==="line5"||profile==="line8"||profile==="sumo"){
       for(let cy=2;cy<rows-2;cy++)for(let cx=2;cx<cols-2;cx++){
         const x=cx*cell+4,y=cy*cell+4,i=cy*cols+cx;
-        if(profile==="line"||profile==="line5"){
+        if(profile==="line"||profile==="line5"||profile==="line8"){
           const qx=Math.abs(x-320)-155,qy=Math.abs(y-170)-50;
           const sdf=Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-45;
           if(Math.abs(sdf)<8)terrain.set(i,"line");
@@ -138,13 +138,21 @@
     const p=localPoint(24,[-12,0,12][i]||0),type=terrainAt(p.x,p.y);
     return type==="line"||type==="ring"?0:1;
   };
-  window.trackArrayReflect=i=>{
+  function arrayReflect(side){
     let sum=0;
     for(const offset of [-3,-1,1,3]){
-      const p=localPoint(24,[-16,-8,0,8,16][i]+offset),type=terrainAt(p.x,p.y);
+      const p=localPoint(24,side+offset),type=terrainAt(p.x,p.y);
       sum+=type==="line"||type==="ring"?0:1023;
     }
     return Math.round(sum/4);
+  }
+  window.trackArrayReflect=i=>arrayReflect([-16,-8,0,8,16][i]??0);
+  window.trackArrayReflect8=i=>arrayReflect([-21,-15,-9,-3,3,9,15,21][i]??0);
+  window.trackLineTarget=()=>{
+    let weight=0,position=0;
+    for(let side=-32;side<=32;side+=4){const p=localPoint(28,side),t=terrainAt(p.x,p.y);
+      if(t==="line"||t==="ring"){weight++;position+=side;}}
+    return {found:weight>0,x:weight?Math.round((position/weight+32)*1023/64):512};
   };
   window.trackDistance=(direction="front")=>{
     for(let d=0;d<=200;d+=2){
@@ -267,6 +275,8 @@
       marks+=`<circle cx="18" cy="${[-10,0,10][i]}" r="3.2" fill="${window.trackReflect(i)?"#f4e1a0":"#14232c"}" stroke="#e0e8eb" stroke-width="1"/>`;
     }
     if(profile==="line5")for(let i=0;i<5;i++)marks+=`<circle cx="18" cy="${[-16,-8,0,8,16][i]}" r="2.6" fill="rgb(${Math.round(255*window.trackArrayReflect(i)/1023)},170,120)" stroke="#e0e8eb" stroke-width="1"/>`;
+    if(profile==="line8")for(let i=0;i<8;i++)marks+=`<circle cx="18" cy="${[-21,-15,-9,-3,3,9,15,21][i]}" r="2.2" fill="rgb(${Math.round(255*window.trackArrayReflect8(i)/1023)},170,120)" stroke="#e0e8eb" stroke-width="1"/>`;
+    if(profile==="line8")for(let i=0;i<8;i++)marks+=`<circle cx="18" cy="${[-21,-15,-9,-3,3,9,15,21][i]}" r="2.2" fill="rgb(${Math.round(255*window.trackArrayReflect8(i)/1023)},170,120)" stroke="#e0e8eb" stroke-width="1"/>`;
     if(profile==="distance"||profile==="sumo"||profile==="maze")marks+='<circle cx="15" cy="-5" r="2.8" fill="#b8cdd6"/><circle cx="15" cy="5" r="2.8" fill="#b8cdd6"/>';
     if(profile==="maze")marks+='<rect x="-7" y="-19" width="14" height="4" rx="2" fill="#b8cdd6"/>';
     if(profile==="bumper")marks+='<rect x="18" y="-13" width="4" height="26" rx="2" fill="#e8ad59"/>';
@@ -305,7 +315,7 @@
     if(!prev||Math.hypot(x-prev.x,y-prev.y)>1.5){trail.push({x,y});if(trail.length>1600)trail.shift();}
     const goalReached=drive.profile==="maze"&&left===0&&right===0&&window.trackReflect(1)===0;
     status(goalReached?"Hedefe ulaştı":hit?"Duvara çarptı":edge?"Parkur sınırı":Math.abs(left)+Math.abs(right)>0?"Hareket ediyor":"Motorlar durdu",!blocked&&(Math.abs(left)+Math.abs(right)>0));
-    const sensor=drive.profile==="line5"?` · Sensörler ${[0,1,2,3,4].map(i=>window.trackArrayReflect(i)).join(" / ")}`:drive.profile==="line"?` · Sensör ${[0,1,2].map(i=>window.trackReflect(i)).join("")}`:
+    const sensor=drive.profile==="line8"?` · Sensörler ${Array.from({length:8},(_,i)=>window.trackArrayReflect8(i)).join(" / ")}`:drive.profile==="line5"?` · Sensörler ${[0,1,2,3,4].map(i=>window.trackArrayReflect(i)).join(" / ")}`:drive.profile==="line"?` · Sensör ${[0,1,2].map(i=>window.trackReflect(i)).join("")}`:
       drive.profile==="maze"?` · Ön ${window.trackDistance()} cm · Sol ${window.trackDistance("left")} cm`:
       drive.profile==="sumo"||drive.profile==="distance"?` · Mesafe ${window.trackDistance()} cm`:
       drive.profile==="bumper"?` · Temas ${contact?"var":"yok"}`:"";
@@ -321,6 +331,9 @@
   $("vehicleResume").onclick=()=>{setMode("drive");resumeSimulation();};
   $("vehicleReset").onclick=()=>window.resetVehicle();
   const setupDescriptions={
+    line8:"Sekiz analog sensör Arduino Nano A0–A7 üzerinden okunur. PD kazançlarını koddan ayarlayabilirsin.",
+    drv:"DRV8833 çift girişli sürücü. PWM D5/D9 ve D6/D10 üzerinden motorlara uygulanır.",
+    l9110:"L9110S çift girişli sürücü. PWM D5/D9 ve D6/D10 üzerinden motorlara uygulanır.",
     square:"İki motor ve motor sürücüsüyle temel sürüş örneği.",
     distance:"Ön mesafe sensörü duvarı algıladığında araç döner.",
     bumper:"Temas sensörü duvara çarpınca aracı döndürür.",
