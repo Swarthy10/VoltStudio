@@ -102,7 +102,7 @@ $("stop").onclick=stop;$("reset").onclick=reset;
 $("resume").onclick=resumeSimulation;
 $("clear").onclick=()=>{buffer="";partial="";flush();};
 $("analog").oninput=()=>{$("analogValue").textContent=$("analog").value;};
-function lines(){const n=$("code").value.split("\n").length;$("lines").textContent=Array.from({length:n},(_,i)=>i+1).join("\n");}
+function lines(){const n=$("code").value.split("\n").length;$("lines").textContent=Array.from({length:n},(_,i)=>i+1).join("\n");window.highlightSketch?.();}
 $("code").oninput=lines;$("code").onscroll=()=>{$("lines").scrollTop=$("code").scrollTop;};
 $("code").onkeydown=e=>{if(e.key==="Tab"){e.preventDefault();const t=e.target;t.setRangeText("  ",t.selectionStart,t.selectionEnd,"end");lines();}};
 function selectExample(){reset();$("code").value=examples[$("example").value];lines();}

@@ -7,8 +7,9 @@ const files=new Map([
   ["/connection-list.css",["connection-list.css","text/css"]],
   ["/theme.css",["theme.css","text/css"]],
   ["/typography.css",["typography.css","text/css"]],
+  ...["editor-files.css","editor-syntax.css"].map(n=>["/"+n,[n,"text/css"]]),
   ...["nunito-latin.woff2","nunito-latin-ext.woff2"].map(n=>["/fonts/"+n,["fonts/"+n,"font/woff2"]]),
-  ...["simulator.js","app.js","components.js","connection-list.js","designer.js","setups.js","vehicle.js","assistant.js","theme.js"].map(n=>["/"+n,[n,"text/javascript"]])
+  ...["simulator.js","app.js","components.js","connection-list.js","designer.js","setups.js","vehicle.js","assistant.js","theme.js","editor.js"].map(n=>["/"+n,[n,"text/javascript"]])
 ]);
 function json(res,status,data){
   res.writeHead(status,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"});
