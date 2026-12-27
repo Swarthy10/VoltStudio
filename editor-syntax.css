@@ -45,3 +45,9 @@ html[data-theme="light"] .editor.editor-fullscreen{background:#f3f8fa}
 html[data-theme="light"] .editorsettings{border-color:#c3d5dd}
 html[data-theme="light"] .codesuggestions{background:#fff;color:#263d48;border-color:#b8cdd7;box-shadow:0 8px 24px #243f5026}
 html[data-theme="light"] .codesuggestions [aria-selected=true],html[data-theme="light"] .codesuggestions [role=option]:hover{background:#d4eef0;color:#174c56}
+.indent-guides{display:none}
+.syntax-ready .indent-guides{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none;padding:15px 12px;font:inherit;line-height:24px;--guide-color:rgba(145,180,199,.25)}
+.indent-guide-row{height:24px;line-height:24px;white-space:pre}
+.indent-guide-row span{display:block;height:24px;background:repeating-linear-gradient(to right,var(--guide-color) 0 1px,transparent 1px 2ch)}
+html[data-theme="light"] .indent-guides{--guide-color:rgba(55,98,120,.22)}
+@media(forced-colors:active){.syntax-ready .indent-guides{display:none}}

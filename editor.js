@@ -22,15 +22,34 @@ function highlightArduino(source){
   }
   return result;
 }
-if(typeof module!=="undefined"&&module.exports)module.exports={highlightArduino};
+function indentationGuides(source){
+  return source.split("\n").map(line=>{
+    let columns=0;
+    for(const c of line){
+      if(c===" ")columns++;
+      else if(c==="\t")columns+=2-columns%2;
+      else break;
+    }
+    const width=Math.ceil(columns/2)*2;
+    return '<div class="indent-guide-row">'+(columns?'<span style="width:'+width+'ch"></span>':"")+'</div>';
+  }).join("");
+}
+if(typeof module!=="undefined"&&module.exports)module.exports={highlightArduino,indentationGuides};
 
 if(typeof document!=="undefined")(() => {
   const editor=document.getElementById("codeEditor"),code=document.getElementById("code"),layer=document.getElementById("codeHighlight"),button=document.getElementById("editorExpand");
   if(!editor||!code||!layer||!button)return;
+  const guides=document.getElementById("indentGuideLines");
   let lastSource=null;
-  function sync(){layer.scrollTop=code.scrollTop;layer.scrollLeft=code.scrollLeft;}
+  function sync(){
+    layer.scrollTop=code.scrollTop;layer.scrollLeft=code.scrollLeft;
+    if(guides)guides.style.transform="translate("+(-code.scrollLeft||0)+"px,"+(-code.scrollTop||0)+"px)";
+  }
   function highlight(){
-    if(lastSource!==code.value){lastSource=code.value;layer.innerHTML=highlightArduino(code.value)+"\n";}
+    if(lastSource!==code.value){
+      lastSource=code.value;layer.innerHTML=highlightArduino(code.value)+"\n";
+      if(guides)guides.innerHTML=indentationGuides(code.value);
+    }
     sync();
   }
   window.highlightSketch=highlight;
