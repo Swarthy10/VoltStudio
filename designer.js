@@ -17,6 +17,7 @@
   let selection=new Set(), marquee=null, pan=null, vehicle=null;
   let flashWires=new Set(), flashPins=new Set(), flashTimer=null, flashWireSignature="";
   let view={x:0,y:0,w:1000,h:500};
+  const touches=new Map();let touchGesture=false,pinch=null;
   const col=12.4;
   const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
   const C=(x,y,r,f,extra="")=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${extra}/>`;
@@ -279,6 +280,7 @@ void loop() {
     }
     svg.innerHTML=s;$("designCount").textContent=parts.length+" bileşen · "+wires.length+" kablo";
     $("selectTool").classList.toggle("toolactive",tool==="select");$("wireTool").classList.toggle("toolactive",tool==="wire");
+    $("panTool").classList.toggle("toolactive",tool==="pan");$("panTool").setAttribute("aria-pressed",String(tool==="pan"));
     $("deletePart").disabled=selection.size===0&&selectedWire===null;
     renderConnectionList();
     updateLights(typeof levels!=="undefined"?levels:[]);
@@ -483,12 +485,39 @@ void loop() {
     $("zoomLevel").textContent=Math.round(100000/view.w)+"%";
   }
   function zoom(factor,anchor={x:view.x+view.w/2,y:view.y+view.h/2}){
-    const old=view.w, w=clamp(old/factor,250,2000), h=w/2;
+    const old=view.w, w=clamp(old/factor,125,2000), h=view.h*w/old;
     view={x:anchor.x-(anchor.x-view.x)*w/old,y:anchor.y-(anchor.y-view.y)*w/old,w,h};applyView();
   }
   $("zoomIn").onclick=()=>zoom(1.25);
   $("zoomOut").onclick=()=>zoom(0.8);
-  $("zoomFit").onclick=()=>{view={x:0,y:0,w:1000,h:500};applyView();};
+  function fitView(){
+    const ratio=view.h/view.w,h=Math.max(500,1000*ratio),w=h/ratio;
+    view={x:(1000-w)/2,y:(500-h)/2,w,h};applyView();
+  }
+  $("zoomFit").onclick=fitView;
+  $("panTool").onclick=()=>{tool=tool==="pan"?"select":"pan";pending=null;draw();inspect();};
+  function resizeView(){
+    const b=svg.getBoundingClientRect?.();if(!b||!b.width||!b.height)return;
+    const h=view.w*b.height/b.width;if(Math.abs(h-view.h)<0.5)return;
+    view.y+=(view.h-h)/2;view.h=h;applyView();
+  }
+  if(typeof ResizeObserver!=="undefined")new ResizeObserver(resizeView).observe(svg);
+  function touchPair(){
+    const [a,b]=[...touches.values()];
+    return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+  }
+  function beginPinch(){
+    touchGesture=true;pinch=touchPair();
+    if(drag)for(const item of drag.items){const p=get(item.id);if(p){p.x=item.x;p.y=item.y;}}
+    drag=null;marquee=null;pan=null;draw();inspect();
+  }
+  function updatePinch(){
+    const next=touchPair();if(!pinch){pinch=next;return;}
+    const before=coords({clientX:pinch.x,clientY:pinch.y}),after=coords({clientX:next.x,clientY:next.y});
+    const w=clamp(view.w*pinch.d/next.d,125,2000),scale=w/view.w;
+    view={x:before.x-(after.x-view.x)*scale,y:before.y-(after.y-view.y)*scale,w,h:view.h*scale};
+    pinch=next;applyView();
+  }
   svg.addEventListener("wheel",e=>{
     e.preventDefault();zoom(Math.exp(-clamp(e.deltaY,-120,120)*0.0025),coords(e));
   },{passive:false});
@@ -502,7 +531,8 @@ void loop() {
     const box=kinds[kind], scale=Math.min(150/box[1],190/box[2]);
     b.querySelector("g").innerHTML=`<g transform="scale(${scale})">${art(sample)}</g>`;
     palette.append(b);
-    b.addEventListener("click",e=>{if(e.detail===0)place(kind,500,370);});
+    const placeCenter=()=>place(kind,clamp(view.x+view.w/2,0,1000),clamp(view.y+view.h/2,0,500));
+    b.addEventListener("click",e=>{if(e.detail===0)placeCenter();});
     b.addEventListener("pointerdown",e=>{
       if(e.button!==0)return;
       const start={x:e.clientX,y:e.clientY};b.setPointerCapture(e.pointerId);
@@ -510,7 +540,7 @@ void loop() {
       const end=ev=>{
         b.removeEventListener("pointermove",move);b.removeEventListener("pointerup",end);b.removeEventListener("pointercancel",cancel);
         const q=coords(ev),bounds=svg.getBoundingClientRect(),inside=ev.clientX>=bounds.left&&ev.clientX<=bounds.right&&ev.clientY>=bounds.top&&ev.clientY<=bounds.bottom&&q.x>=0&&q.x<=1000&&q.y>=0&&q.y<=500;
-        if(inside)place(kind,q.x,q.y);else if(Math.hypot(ev.clientX-start.x,ev.clientY-start.y)<5)place(kind,500,370);
+        if(inside)place(kind,q.x,q.y);else if(Math.hypot(ev.clientX-start.x,ev.clientY-start.y)<5)placeCenter();
         ghost=null;draw();
       };
       const cancel=()=>{ghost=null;draw();b.removeEventListener("pointermove",move);b.removeEventListener("pointerup",end);b.removeEventListener("pointercancel",cancel);};
@@ -518,9 +548,14 @@ void loop() {
     });
   }
   svg.addEventListener("pointerdown",e=>{
-    if(e.button===1){
+    if(e.pointerType==="touch"){
+      touches.set(e.pointerId,{x:e.clientX,y:e.clientY});svg.setPointerCapture(e.pointerId);
+      if(touches.size>=2){beginPinch();e.preventDefault();return;}
+      if(touchGesture)return;
+    }
+    if(e.button===1||(e.button===0&&tool==="pan")){
       e.preventDefault();const m=svg.getScreenCTM();
-      pan={x:e.clientX,y:e.clientY,view:{...view},scale:m.a};
+      pan={x:e.clientX,y:e.clientY,view:{...view},scale:m.a,id:e.pointerId};
       svg.setPointerCapture(e.pointerId);return;
     }
     if(e.button!==0)return;
@@ -561,6 +596,10 @@ void loop() {
     }
   });
   svg.addEventListener("pointermove",e=>{
+    if(e.pointerType==="touch"&&touches.has(e.pointerId)){
+      touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(touchGesture){if(touches.size>=2)updatePinch();return;}
+    }
     if(pan){
       view.x=pan.view.x-(e.clientX-pan.x)/pan.scale;
       view.y=pan.view.y-(e.clientY-pan.y)/pan.scale;applyView();return;
@@ -590,7 +629,11 @@ void loop() {
     for(const item of drag.items){const p=get(item.id);if(p){p.x=item.x+dx;p.y=item.y+dy;}}
     draw();
   });
-  function endDrag(){
+  function endDrag(e){
+    if(e?.pointerType==="touch"){
+      touches.delete(e.pointerId);
+      if(touchGesture){pinch=null;if(!touches.size)touchGesture=false;return;}
+    }
     if(pan||marquee){pan=null;marquee=null;draw();inspect();return;}
     if(!drag)return;const p=drag.items.length===1?get(drag.items[0].id):null;drag=null;
     if(p&&p.kind!=="bread"&&p.kind!=="uno"){
@@ -602,7 +645,7 @@ void loop() {
     }draw();
   }
   svg.addEventListener("pointerup",endDrag);svg.addEventListener("pointercancel",endDrag);
-  $("selectTool").onclick=()=>{tool="select";pending=null;draw();inspect();$("designHint").textContent="Boş alanda sürükleyerek seçim yap. Shift ile seçime ekle. Breadboard’u kenarından sürükle. Tekerlek yakınlaştırır, orta tuş görünümü kaydırır.";};
+  $("selectTool").onclick=()=>{tool="select";pending=null;draw();inspect();$("designHint").textContent="Boş alanda sürükleyerek seçim yap. İki parmakla yakınlaş veya kaydır. Kaydır aracı tek parmakla görünümü taşır.";};
   $("wireTool").onclick=()=>{tool="wire";pending=null;draw();inspect();$("designHint").textContent="Kablo eklemek için iki bağlantı ucuna dokun. Kabloyu kaldırmak için Seç aracıyla seçip Sil düğmesine bas.";};
   function remove(){
     if(selectedWire!==null){wires.splice(selectedWire,1);selectedWire=null;draw();inspect();return;}

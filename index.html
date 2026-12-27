@@ -2,7 +2,7 @@
 <html lang="tr">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VoltStudio</title>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("voltstudio-theme")==="light"?"light":"dark"}catch{document.documentElement.dataset.theme="dark"}</script>
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="designer.css"><link rel="stylesheet" href="connection-list.css?v=5"><link rel="stylesheet" href="theme.css?v=1"><link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="typography.css?v=1"></head>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="designer.css?v=2"><link rel="stylesheet" href="connection-list.css?v=5"><link rel="stylesheet" href="theme.css?v=1"><link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="typography.css?v=1"></head>
 <body>
 <header><div class="brand"><span class="mark">∞</span><div><strong>VoltStudio</strong><small>Tarayıcı simülatörü</small></div></div>
 <div class="headeractions"><span class="badge"><i></i> Yerel çalışma alanı</span>
@@ -86,9 +86,9 @@
 <aside class="palette"><h2>Bileşenler</h2><p>Seçip alana bırak.</p><div id="paletteItems"></div></aside>
 <div class="designmain">
 <div class="designbar"><button id="selectTool" class="toolactive">↖ Seç</button><button id="wireTool">⌁ Kablo</button><button id="deletePart">Sil</button><button id="resetDesign">LED örneği</button><button id="motorExample">Motor örneği</button><button id="vehicleExample">Araç örneği</button><button id="saveDesign">Devreyi kaydet</button><button id="loadDesign">Devre aç</button><input id="designFile" type="file" accept=".json,application/json" hidden></div>
-<div class="zoombar"><button id="zoomOut" aria-label="Uzaklaş">−</button><span id="zoomLevel">100%</span><button id="zoomIn" aria-label="Yakınlaş">+</button><button id="zoomFit">Görünümü sıfırla</button></div><div class="designcanvas"><svg id="designSvg" viewBox="0 0 1000 500" tabindex="0" aria-label="Düzenlenebilir devre alanı"></svg></div>
+<div class="zoombar"><button id="panTool" type="button" aria-pressed="false">✥ Kaydır</button><button id="zoomOut" aria-label="Uzaklaş">−</button><span id="zoomLevel" aria-live="polite">100%</span><button id="zoomIn" aria-label="Yakınlaş">+</button><button id="zoomFit">Sıfırla</button></div><div class="designcanvas"><svg id="designSvg" viewBox="0 0 1000 500" tabindex="0" aria-label="Düzenlenebilir devre alanı"></svg></div>
 <div id="inspector" class="inspector"></div>
-<p id="designHint" class="designhint">Boş alanda fareyi basılı tutup sürükleyerek parçaları seç. Tekerlekle yakınlaş veya uzaklaş. Orta tuşla görünümü kaydır.</p>
+<p id="designHint" class="designhint">İki parmakla yakınlaş, uzaklaş veya kaydır. Tek parmakla seçim yap. Kaydır aracıyla görünümü sürükle. Fare tekerleği de yakınlaştırır.</p>
 <details class="connectionpanel" open>
 <summary>Pin ve bağlantı listesi <span id="connectionCount" class="status"></span></summary>
 <p>Bir bağlantıya tıklayarak ilgili kabloları ve pinleri çizimde kısa süre parlatabilirsin.</p>
@@ -97,7 +97,7 @@
 </details>
 </div></div></section><details class="reference"><summary>Sabit bağlantı örneği</summary><section class="panel parts"><div class="panelhead"><div><span class="symbol">▦</span> Breadboard ve bileşenler</div><span class="badge">Sabit bağlantılar</span></div><div class="partsview"><svg id="breadboard" viewBox="0 0 900 310" role="img" aria-label="Potansiyometre ve LED bağlantılarını gösteren breadboard"></svg></div><div class="partcontrols"><label class="sliderrow"><span>Potansiyometre <small>A0 · <b id="potValue">512</b> / 1023</small></span><input id="pot" type="range" min="0" max="1023" value="512"></label><label>LED pini <select id="ledPin" aria-label="Harici LED pini"></select></label><span id="ledState" class="status">LED sönük</span></div><p class="wiringnote">Potansiyometre uçları 5V, A0 ve GND. LED, seçilen pine 220 Ω direnç üzerinden bağlanır.</p></section></details><section class="panel serial"><div class="panelhead"><div><span class="symbol">›_</span> Seri monitör</div><button id="clear">Temizle</button></div><pre id="output" aria-live="polite">Simülasyon çıktısı burada görünecek.</pre></section>
 <footer>Temel Arduino komutları desteklenir. Gerçek donanım ve tam C++ derleyicisi içermez.</footer>
-</main><script src="simulator.js"></script><script src="app.js"></script><script src="components.js"></script><script src="setups.js?v=2"></script><script src="connection-list.js?v=3"></script><script src="designer.js?v=6"></script><script src="vehicle.js?v=2"></script><script src="assistant.js"></script>
+</main><script src="simulator.js"></script><script src="app.js"></script><script src="components.js"></script><script src="setups.js?v=2"></script><script src="connection-list.js?v=3"></script><script src="designer.js?v=7"></script><script src="vehicle.js?v=2"></script><script src="assistant.js"></script>
 <script src="theme.js?v=1"></script></body></html>
 
 
