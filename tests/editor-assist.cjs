@@ -1,5 +1,5 @@
 const assert=require("node:assert/strict");
-const {codeContext,pairedEdit,completionList}=require("../editor-assist.js");
+const {codeContext,pairedEdit,completionList,indentEdit}=require("../editor-assist.js");
 assert.deepEqual(pairedEdit("pinMode",7,7,"("),{start:7,end:7,text:"()",from:8,to:8});
 assert.deepEqual(pairedEdit("()",1,1,")"),{start:1,end:1,text:"",from:2,to:2});
 assert.deepEqual(pairedEdit("()",1,1,"Backspace"),{start:0,end:2,text:"",from:0,to:0});
@@ -14,4 +14,17 @@ assert.equal(completionList("// pinMo",8),null);
 assert.ok(completionList("int motorSpeed; motorS",22).items.some(x=>x.word==="motorSpeed"));
 assert.ok(completionList("",0,true).items.length);
 assert.equal(completionList("p",1),null);
+function applyIndent(source,start,end=start){
+  const e=indentEdit(source,start,end);
+  return {text:source.slice(0,e.start)+e.text+source.slice(e.end),caret:e.from};
+}
+const sketch="void setup() {\n  pinMode(13, OUTPUT);\n}";
+const at=sketch.indexOf(";")+1;
+const newline=applyIndent(sketch,at);
+assert.equal(newline.text,"void setup() {\n  pinMode(13, OUTPUT);\n  \n}");
+assert.equal(newline.caret,at+3);
+assert.deepEqual(applyIndent("void loop() {}",13),{text:"void loop() {\n  \n}",caret:16});
+assert.deepEqual(applyIndent("  if (x) {}",10),{text:"  if (x) {\n    \n  }",caret:15});
+assert.deepEqual(applyIndent("abcXYZ",3,6),{text:"abc\n",caret:4});
+assert.deepEqual(applyIndent("\n",0),{text:"\n\n",caret:1});
 console.log("Editor assist tests passed");

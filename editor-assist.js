@@ -39,7 +39,18 @@ function completionList(text,pos,manual=false){
     .sort((a,b)=>Number(b.word===prefix)-Number(a.word===prefix)).slice(0,8);
   return items.length?{start:pos-prefix.length,end:pos+suffix.length,items}:null;
 }
-if(typeof module!=="undefined"&&module.exports)module.exports={codeContext,pairedEdit,completionList};
+function indentEdit(text,start,end){
+  const lineStart=text.slice(0,start).lastIndexOf("\n")+1;
+  const before=text.slice(lineStart,start),after=text.slice(end);
+  const indent=before.match(/^[ \t]*/)[0];
+  const opens=/\{\s*$/.test(before)&&codeContext(text,start).state==="code";
+  const inner=indent+(opens?"  ":"");
+  const split=opens&&/^\s*\}/.test(after)&&!/^\s*\n/.test(after);
+  const insertion="\n"+inner+(split?"\n"+indent:"");
+  const caret=start+1+inner.length;
+  return {start,end,text:insertion,from:caret,to:caret};
+}
+if(typeof module!=="undefined"&&module.exports)module.exports={codeContext,pairedEdit,completionList,indentEdit};
 
 if(typeof document!=="undefined")(() => {
   const code=document.getElementById("code"),pair=document.getElementById("autoPair"),complete=document.getElementById("autoComplete"),popup=document.getElementById("codeSuggestions"),editor=document.getElementById("codeEditor");
@@ -93,7 +104,11 @@ if(typeof document!=="undefined")(() => {
   });
   code.setAttribute("aria-controls","codeSuggestions");code.setAttribute("aria-autocomplete","list");
   code.addEventListener("beforeinput",e=>{
-    if(editing||e.isComposing||!pair.checked)return;
+    if(editing||e.isComposing)return;
+    if(e.inputType==="insertLineBreak"||e.inputType==="insertParagraph"){
+      e.preventDefault();hide();apply(indentEdit(code.value,code.selectionStart,code.selectionEnd));return;
+    }
+    if(!pair.checked)return;
     const key=e.inputType==="deleteContentBackward"?"Backspace":e.inputType==="insertText"?e.data:null;
     if(!key)return;
     const change=pairedEdit(code.value,code.selectionStart,code.selectionEnd,key);
@@ -104,9 +119,13 @@ if(typeof document!=="undefined")(() => {
   code.addEventListener("keydown",e=>{
     if(e.isComposing)return;
     if(e.ctrlKey&&e.code==="Space"){e.preventDefault();show(true);return;}
+    if(e.key==="Enter"&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+      e.preventDefault();e.stopImmediatePropagation();hide();
+      apply(indentEdit(code.value,code.selectionStart,code.selectionEnd));return;
+    }
     if(!current)return;
     if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();e.stopImmediatePropagation();select(index+(e.key==="ArrowDown"?1:-1));return;}
-    if(e.key==="Enter"||e.key==="Tab"){e.preventDefault();e.stopImmediatePropagation();accept(index);return;}
+    if(e.key==="Tab"){e.preventDefault();e.stopImmediatePropagation();accept(index);return;}
     if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();hide();return;}
     if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key))hide();
   },true);
